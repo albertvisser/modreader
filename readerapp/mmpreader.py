@@ -35,6 +35,11 @@ class MMPFile:
         self.short_format = None
         self.show_continual = None
         self.read()
+        self.nondrums = self.tracknames
+        if self.loaded.bbtracknames:
+            self.drums = [f'{x} ({x[0]})' for x in self.bbtracknames]
+        else:
+            self.drums = []
 
     def read(self):
         """unpack the project file if necessary, then read the XML and interpret

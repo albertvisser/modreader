@@ -101,6 +101,8 @@ class ExtModule:
             if sampledata_found[ix]:
                 samples_to_keep.append((ix, samp))
         self.samplenames = samples_to_keep
+        self.nondrums = [x[1] for x in self.samplenames]
+        self.drums = []
 
     def read(self):
         """read the file via structures into an internal data collection

@@ -1,0 +1,13 @@
+[testdir]
+unittests
+
+[testscripts]
+main = test_main.py
+qtgui = test_qtgui.py
+shared = test_shared.py
+
+[testees]
+main = readerapp/main.py
+qtgui = readerapp/qtgui.py
+shared = readerapp/shared.py
+

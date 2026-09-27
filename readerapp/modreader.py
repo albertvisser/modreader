@@ -93,6 +93,8 @@ class ModFile:
         self.show_continual = None
         ## self.patterns = collections.defaultdict(lambda: collections.defaultdict(list))
         self.read()
+        self.nondrums = [x[0] for x in self.samples.values() if x[0]]
+        self.drums = []
 
     def read(self):
         """read the file via structures into an internal data collection

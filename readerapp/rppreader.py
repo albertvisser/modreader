@@ -35,6 +35,10 @@ class RppFile:
         self.short_format = None
         self.show_continual = None
         self.read()
+        self.nondrums = [y for x, y in self.instruments.items()
+                         if not self.patterns[x][0][1]['drumtrack']]
+        self.drums = [y + ' (*)' for x, y in self.instruments.items()
+                      if self.patterns[x][0][1]['drumtrack']]
 
     def start_track(self, data):
         """identify track, e.g.
@@ -56,7 +60,7 @@ class RppFile:
         else:
             self.pattern_props = {'name': name}
 
-    def start_item(self):  # , data):
+    def start_item(self, data):  # argument is neededd for comaptibility
         """start of the block containing the pattern e.g.
           <ITEM
         """
@@ -126,7 +130,7 @@ class RppFile:
         self.pattern_events[pitch].append(now)
         self.pattern_length = now
 
-    def finalize(self):  # , data):
+    def finalize(self, data):  # argument is neededd for comaptibility
         """end of block starting with <, same on any level:
          >
         """

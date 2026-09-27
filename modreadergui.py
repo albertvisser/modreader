@@ -1,5 +1,5 @@
 #! /usr/bin/env python3
 """ModreaderGui startup script
 """
-from readerapp.gui import main
-main()
+from readerapp.main import Reader
+Reader().run()

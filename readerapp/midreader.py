@@ -27,6 +27,9 @@ class MidiFile:
         self.short_format = None
         self.show_continual = None
         self.read()
+        drumchnl = 10
+        self.nondrums = [x[0] for x in self.instruments.values() if x[1] != drumchnl]
+        self.drums = [x[0] + " (*)" for x in self.instruments.values() if x[1] == drumchnl]
 
     def read(self):
         """convert the midi file into a csv and read and interpret that to
