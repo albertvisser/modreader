@@ -62,22 +62,22 @@ class Reader:
         self.gui.add_text_to_line(line, "Select + Move drum samples:")
         self.gui.end_screen_line(line)
         line = self.gui.start_screen_line()
-        col = self.gui.start_column(9)
+        col = self.gui.start_column(line, 9)
         self.gui.add_text_to_column(col, "Reorder\nremaining\ninstruments:")
         self.gui.add_buttons_to_column(col, ([('Move U&p', self.move_inst_up),
                                               ('Move D&own', self.move_inst_down)]))
         self.gui.end_column(col, line)
-        col = self.gui.start_column(None)
+        col = self.gui.start_column(line, None)
         self.list_samples = self.gui.add_list_to_column(col)
         self.gui.end_column(col, line, None)
-        col = self.gui.start_column()
+        col = self.gui.start_column(line)
         self.gui.add_buttons_to_column(col, ([('→', self.move_to_right),
                                               ('←', self.move_to_left)]))
         self.gui.end_column(col, line)
-        col = self.gui.start_column(None)
+        col = self.gui.start_column(line, None)
         self.mark_samples = self.gui.add_list_to_column(col)
         self.gui.end_column(col, line, None)
-        col = self.gui.start_column(9)
+        col = self.gui.start_column(line, 9)
         self.gui.add_text_to_column(col, "Reorder\ndrum samples:")
         self.remove_button = self.gui.add_buttons_to_column(col, ([('Move &Up', self.move_drum_up),
                                                                    ('Move &Down',
@@ -105,7 +105,7 @@ class Reader:
         self.gui.end_screen_line(line)
         line = self.gui.start_screen_line()
         self.gui.add_button_to_line(line, "&Create transcription files", self.create_files)
-        self.gui.add_button_to_line(line, "E&xit", self.gui.close)
+        self.gui.add_button_to_line(line, "E&xit", self.exit)
         self.gui.end_screen_line(line)
         self.gui.finalize_screen(self.ask_modfile)
 
@@ -143,7 +143,7 @@ class Reader:
         "send the screen and handle all the events"
         self.gui.go()
 
-    def activate_filename(self):
+    def activate_filename(self, *args):
         """Move focus to the filename field
         """
         self.gui.set_focus_to(self.ask_modfile)
@@ -154,7 +154,7 @@ class Reader:
         self.gui.clear_listbox(self.list_samples)
         self.gui.clear_listbox(self.mark_samples)
 
-    def find_file(self):
+    def find_file(self, *args):
         """event handler voor 'zoek in directory'"""
         oupad = self.gui.get_selector_text(self.ask_modfile) or str(shared.location)
         file_filter = ' '.join([f'*.{x}' for x in shared.known_files])
@@ -168,7 +168,7 @@ class Reader:
                     self._mru_items.pop(0)
                 self.gui.add_item_to_selector(self.ask_modfile, name)
 
-    def load_module(self):
+    def load_module(self, *args):
         """load and parse the chosen file and show detected instruments
         """
         # decorator is hier niet handig
@@ -200,20 +200,20 @@ class Reader:
         self.gui.set_textfield_value(self.dest, self.newdir)
         self.gui.unset_waiting_cursor()
 
-    def activate_left(self):
+    def activate_left(self, *args):
         """move focus to the listbox on the left
         """
-        item = self.gui.get_list_selected_item(self.list_samples)
-        if item:
-            self.gui.set_list_selected_item(self.list_samples, item)
+        # item = self.gui.get_list_selected_item(self.list_samples)
+        # if item:
+        #     self.gui.set_list_selected_item(self.list_samples, item)
         self.gui.set_focus_to(self.list_samples)
 
-    def activate_right(self):
+    def activate_right(self, *args):
         """move focus to the listbox on the right
         """
-        item = self.gui.get_list_selected_item(self.mark_samples)
-        if item:
-            self.gui.set_list_selected_item(self.mark_samples, item)
+        # item = self.gui.get_list_selected_item(self.mark_samples)
+        # if item:
+        #     self.gui.set_list_selected_item(self.mark_samples, item)
         self.gui.set_focus_to(self.mark_samples)
 
     def check_selected(self, lst, only_one=False, for_now=False):
@@ -235,7 +235,7 @@ class Reader:
             return []
         return selected
 
-    def move_to_right(self):
+    def move_to_right(self, *args):
         """overbrengen naar rechterlijst zodat alleen de niet-drums overblijven
         """
         selected = self.check_selected(self.list_samples)
@@ -243,7 +243,7 @@ class Reader:
             return
         self.move_sideways(selected, self.list_samples, self.mark_samples)
 
-    def move_to_left(self):
+    def move_to_left(self, *args):
         """overbrengen naar linkerlijst (om alleen drumsamples over te houden)
         """
         selected = self.check_selected(self.mark_samples)
@@ -254,12 +254,13 @@ class Reader:
     def move_sideways(self, selected, fromlist, tolist):
         """verplaats item van de ene lijst naar de andere
         """
+        # meegeven van fromlist aan get/set_listitemtext kan strikt genomen niet, maar de methodes
+        # zijn zo gemaakt dat ze bij meegeven van een tekst het listbox argument niet gebruiken
         templist = []
         for item in reversed(selected):
-            templist.insert(0, self.gui.remove_from_list_by_item(fromlist, item))
-        self.gui.clear_list_selection(tolist)
-        for item in templist:
-            test = self.gui.get_listitem_text(tolist, item)
+            # templist.insert(0, self.gui.remove_from_list_by_item(fromlist, item))
+            listitem = self.gui.remove_from_list_by_item(fromlist, item)
+            test = self.gui.get_listitem_text(fromlist, listitem)
             if fromlist == self.list_samples:
                 try:
                     letter = self.usedtohave[test]
@@ -271,16 +272,37 @@ class Reader:
                             letter += shared.samp2other[x]
                         except KeyError:
                             letter += x[0]
-                self.gui.set_listitem_text(tolist, item, f'{test} ({letter})')
+                listitem = self.gui.set_listitem_text(fromlist, listitem, f'{test} ({letter})')
             else:
                 x, y = test.rsplit(' (', 1)
-                self.gui.set_listitem_text(tolist, item, x)
+                listitem = self.gui.set_listitem_text(fromlist, listitem, x)
                 self.usedtohave[x] = y[:-1]
-            self.gui.add_item_to_selector(tolist, item)
+            templist.insert(0, listitem)
+        self.gui.clear_list_selection(tolist)
+        for item in templist:
+            # test = self.gui.get_listitem_text(tolist, item)
+            # if fromlist == self.list_samples:
+            #     try:
+            #         letter = self.usedtohave[test]
+            #     except KeyError:
+            #         samps = [x.strip().lower() for x in test.split('+')]
+            #         letter = ''
+            #         for x in samps:
+            #             try:
+            #                 letter += shared.samp2other[x]
+            #             except KeyError:
+            #                 letter += x[0]
+            #     self.gui.set_listitem_text(tolist, item, f'{test} ({letter})')
+            # else:
+            #     x, y = test.rsplit(' (', 1)
+            #     self.gui.set_listitem_text(tolist, item, x)
+            #     self.usedtohave[x] = y[:-1]
+            # self.gui.add_item_to_selector(tolist, item)
+            self.gui.insert_listitem(tolist, item)
             self.gui.set_list_selected_item(tolist, item)
         self.gui.set_focus_to(tolist)
 
-    def move_drum_up(self):
+    def move_drum_up(self, *args):
         """entry verplaatsen voor realiseren juiste volgorde
         """
         selected = self.check_selected(self.mark_samples, only_one=True, for_now=True)
@@ -288,7 +310,7 @@ class Reader:
             return
         self.move_up(self.mark_samples, selected)
 
-    def move_drum_down(self):
+    def move_drum_down(self, *args):
         """entry verplaatsen voor realiseren juiste volgorde
         """
         selected = self.check_selected(self.mark_samples, only_one=True, for_now=True)
@@ -296,7 +318,7 @@ class Reader:
             return
         self.move_down(self.mark_samples, selected)
 
-    def move_inst_up(self):
+    def move_inst_up(self, *args):
         """entry verplaatsen voor realiseren juiste volgorde
         """
         selected = self.check_selected(self.list_samples, only_one=True, for_now=True)
@@ -304,7 +326,7 @@ class Reader:
             return
         self.move_up(self.list_samples, selected)
 
-    def move_inst_down(self):
+    def move_inst_down(self, *args):
         """entry verplaatsen voor realiseren juiste volgordSelectionModee
         """
         selected = self.check_selected(self.list_samples, only_one=True, for_now=True)
@@ -319,7 +341,7 @@ class Reader:
             item = self.gui.remove_from_list_by_index(listbox, selindx)
             self.gui.insert_listitem(listbox, item, selindx - 1)
             self.gui.select_item(listbox, item)
-            self.gui.ensure_item_visible(listbox, item)
+            self.gui.ensure_item_visible(listbox, selindx)
 
     def move_down(self, listbox, selected):
         "move an item down in a list"
@@ -328,9 +350,9 @@ class Reader:
             item = self.gui.remove_from_list_by_index(listbox, selindx)
             self.gui.insert_listitem(listbox, item, selindx + 1)
             self.gui.select_item(listbox, item)
-            self.gui.ensure_item_visible(listbox, item)
+            self.gui.ensure_item_visible(listbox, selindx)
 
-    def assign(self):
+    def assign(self, *args):
         """letter toekennen voor in display
         """
         selected = self.check_selected(self.mark_samples, only_one=True)
@@ -347,7 +369,7 @@ class Reader:
             inst += f" ({text})"
             self.gui.set_listitem_text(self.mark_samples, selected[0], inst)
 
-    def remove(self):
+    def remove(self, *args):
         """delete superfluous item from the drum instruments list
         """
         # selected = self.mark_samples.selectedItems()
@@ -359,7 +381,7 @@ class Reader:
         for item in selected:
             self.gui.remove_from_list_by_item(self.mark_samples, item)
 
-    def change_dest(self):
+    def change_dest(self, *args):
         """callback for button to change standard output location
         """
         newvalue = self.gui.get_directory("Select Directory", self.newdir)
@@ -367,12 +389,12 @@ class Reader:
             self.newdir = newvalue
             self.gui.set_textfield_value(self.dest, self.newdir)
 
-    def options(self):
+    def options(self, *args):
         """Move focus to the first button on the "options" line
         """
         self.gui.set_focus_to(self.check_full)
 
-    def create_files(self):
+    def create_files(self, *args):
         """produce output and notify when ready
         """
         msg = ''
@@ -386,12 +408,12 @@ class Reader:
         self.do_creation()
         self.gui.show_message(self.title, 'Done')
 
-    def help(self):
+    def help(self, *args):
         """show some help info
         """
         self.gui.show_message('Keyboard Shortcuts', '\n'.join(self.helpitems))
 
-    def exit(self):
+    def exit(self, *args):
         """close the application
         """
         mru_filename.write_text('\n'.join(self._mru_items) + '\n')
@@ -452,7 +474,8 @@ class Reader:
     def get_instrument_filename(self, name):
         """determine filename for "regular" instrument file
         """
-        return str(pathlib.Path(self.newdir) / f'{self.dts}-{self.ftype}-{name}')
+        root = pathlib.Path(self.gui.get_textfield_value(self.dest))
+        return str(root / f'{self.dts}-{self.ftype}-{name}')
 
     def list_items(self, listbox):
         """retrieve list of items listed in listbox
@@ -460,7 +483,7 @@ class Reader:
         return self.gui.get_list_itemtexts(listbox)
 
     @waiting_cursor
-    def do_creation(self):
+    def do_creation(self, *args):
         """create output file(s)
         """
         # self.gui.set_waiting_cursor()

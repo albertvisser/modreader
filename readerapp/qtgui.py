@@ -66,7 +66,7 @@ class ReaderGui(qtw.QWidget):
         hbox.addWidget(fld)
         return fld
 
-    def start_column(self, margin=0):
+    def start_column(self, hbox, margin=0):
         "add a vertical container and return a reference to it"
         col = qtw.QVBoxLayout()
         if margin:
@@ -159,16 +159,6 @@ class ReaderGui(qtw.QWidget):
         """
         widget.setFocus()
 
-    def clear_listbox(self, lb):
-        """clear out a listbox
-        """
-        lb.clear()
-
-    def populate_listbox(self, lb, values):
-        """fill a listbox with series of values
-        """
-        lb.addItems(values)
-
     def get_selector_text(self, cb):
         "return the selected item in a selction box"
         return cb.currentText()
@@ -197,16 +187,30 @@ class ReaderGui(qtw.QWidget):
         "set the value for a text input field"
         textfield.setText(text)
 
+    def get_textfield_value(self, textfield):
+        "return the value from a text input field"
+        return textfield.text()
+
+    def clear_listbox(self, lb):
+        """clear out a listbox
+        """
+        lb.clear()
+
+    def populate_listbox(self, lb, values):
+        """fill a listbox with series of values
+        """
+        lb.addItems(values)
+
+    def get_list_itemcount(self, lb):
+        "return the number of items in a list"
+        return len(lb)
+
     def get_list_selected_item(self, lb):
         "return the focused item in a list"
         item = lb.currentItem()
         if not item:
             item = lb.item(0)
         return item
-
-    def get_list_itemcount(self, lb):
-        "return the number of items in a list"
-        return len(lb)
 
     def set_list_selected_item(self, lb, item):
         "mark the given listbox item as selected"
@@ -229,9 +233,12 @@ class ReaderGui(qtw.QWidget):
         "remove the nth item from a list"
         return lb.takeItem(index)
 
-    def insert_listitem(self, lb, item, index):
+    def insert_listitem(self, lb, item, index=None):
         "insert an item into a list"
-        lb.insertItem(index, item)
+        if index is None:
+            lb.addItem(item)
+        else:
+            lb.insertItem(index, item)
 
     def select_item(self, lb, item):
         "select a list item"
@@ -252,22 +259,16 @@ class ReaderGui(qtw.QWidget):
     def set_listitem_text(self, lb, item, text):
         "set the text for a list item"
         item.setText(text)
+        return item
+
+    def get_list_itemtexts(self, lb):
+        "return a list with the texts of all the items in a listbox"
+        return [lb.item(x).text() for x in range(len(lb))]
 
     def get_text_from_user(self, caption, prompt, text):
         "pop up a dialog to ask for some text input"
         text, ok = qtw.QInputDialog.getText(self, caption, prompt, text=text)
         return text if ok else ''
-
-    # def get_dest_dialog(self, dirname):
-    #     """callback for button to change standard output location
-    #     """
-    #     if GetDestDialog(self, text=dirname).exec() == qtw.QDialog.DialogCode.Accepted:
-    #         return self.newdir
-    #     return ''
-
-    def get_list_itemtexts(self, lb):
-        "return a list with the texts of all the items in a listbox"
-        return [lb.item(x).text() for x in range(len(lb))]
 
     def create_dummy_sampleitem(self, lb, text):
         "add a new list item, make it visible and select it"

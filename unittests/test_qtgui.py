@@ -125,13 +125,13 @@ class TestReaderGui:
         """
         monkeypatch.setattr(testee.qtw, 'QVBoxLayout', mockqtw.MockVBoxLayout)
         testobj = self.setup_testobj(monkeypatch, capsys)
-        col = mockqtw.MockHBoxLayout()
+        hbox = mockqtw.MockHBoxLayout()
         assert capsys.readouterr().out == "called HBox.__init__\n"
-        assert isinstance(testobj.start_column(), testee.qtw.QVBoxLayout)
+        assert isinstance(testobj.start_column(hbox), testee.qtw.QVBoxLayout)
         assert capsys.readouterr().out == ("called VBox.__init__\n"
                                            "called VBox.addStretch with args ()\n")
-        assert isinstance(testobj.start_column(margin=10), testee.qtw.QVBoxLayout)
-        assert capsys.readouterr().out == ( "called VBox.__init__\n"
+        assert isinstance(testobj.start_column(hbox, margin=10), testee.qtw.QVBoxLayout)
+        assert capsys.readouterr().out == ("called VBox.__init__\n"
                                            "called VBox.addSpacing with args (10,)\n")
 
     def test_end_column(self, monkeypatch, capsys):
@@ -388,6 +388,15 @@ class TestReaderGui:
         testobj.set_textfield_value(textfield, 'text')
         assert capsys.readouterr().out == "called LineEdit.setText with arg `text`\n"
 
+    def test_get_textfield_value(self, monkeypatch, capsys):
+        """unittest for ReaderGui.get_textfield_value
+        """
+        testobj = self.setup_testobj(monkeypatch, capsys)
+        textfield = mockqtw.MockLineEdit()
+        assert capsys.readouterr().out == "called LineEdit.__init__ with args ()\n"
+        assert testobj.get_textfield_value(textfield) == ''
+        assert capsys.readouterr().out == "called LineEdit.text\n"
+
     def test_get_list_selected_item(self, monkeypatch, capsys):
         """unittest for ReaderGui.get_list_selected_item
         """
@@ -468,8 +477,12 @@ class TestReaderGui:
         testobj = self.setup_testobj(monkeypatch, capsys)
         lb = mockqtw.MockListBox()
         assert capsys.readouterr().out == "called List.__init__\n"
+        testobj.insert_listitem(lb, 'item')
+        assert capsys.readouterr().out == "called List.addItem with arg `item`\n"
         testobj.insert_listitem(lb, 'item', 'index')
         assert capsys.readouterr().out == "called List.insertItem with args (index, item)\n"
+        testobj.insert_listitem(lb, 'item', 0)
+        assert capsys.readouterr().out == "called List.insertItem with args (0, item)\n"
 
     def test_select_item(self, monkeypatch, capsys):
         """unittest for ReaderGui.select_item
@@ -516,7 +529,7 @@ class TestReaderGui:
         lb = mockqtw.MockListBox()
         item = mockqtw.MockListItem()
         assert capsys.readouterr().out == "called List.__init__\ncalled ListItem.__init__\n"
-        testobj.set_listitem_text(lb, item, 'text')
+        assert testobj.set_listitem_text(lb, item, 'text') == item
         assert capsys.readouterr().out == ("called ListItem.setText with arg 'text'\n")
 
     def test_get_text_from_user(self, monkeypatch, capsys):
@@ -616,4 +629,3 @@ class TestReaderGui:
         assert capsys.readouterr().out == "called CheckBox.__init__ with args () {}\n"
         assert not testobj.get_checkbox_value(cb)
         assert capsys.readouterr().out == "called CheckBox.isChecked\n"
-

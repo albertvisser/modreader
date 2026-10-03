@@ -36,7 +36,7 @@ class MMPFile:
         self.show_continual = None
         self.read()
         self.nondrums = self.tracknames
-        if self.loaded.bbtracknames:
+        if self.bbtracknames:
             self.drums = [f'{x} ({x[0]})' for x in self.bbtracknames]
         else:
             self.drums = []

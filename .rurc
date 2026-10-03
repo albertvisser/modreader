@@ -4,10 +4,12 @@ unittests
 [testscripts]
 main = test_main.py
 qtgui = test_qtgui.py
+tkgui = test_tkgui.py
 shared = test_shared.py
 
 [testees]
 main = readerapp/main.py
 qtgui = readerapp/qtgui.py
+tkgui = readerapp/tkgui.py
 shared = readerapp/shared.py
 

@@ -5,11 +5,13 @@ from readerapp import main as testee
 
 
 class MockDatetime(testee.datetime.datetime):
+    "stub"
     def today():
         return testee.datetime.datetime(2000, 1, 1)
 
 
 class MockGui:
+    "stub for gui.ReaderGui class"
     def add_buttons_to_column(self, *args):
         print('called ReaderGui.add_buttons_to_column with args', args)
         return ['', 'button']
@@ -89,6 +91,9 @@ class MockGui:
     def get_selector_text(self, *args):
         print('called ReaderGui.get_selector_text with args', args)
         return ''
+    def get_textfield_value(self, *args):
+        print('called ReaderGui.get_textfield_value with args', args)
+        return ''
     def get_text_from_user(self, *args, **kwargs):
         print('called ReaderGui.get_text_from_user with args', args, kwargs)
         return ''
@@ -110,6 +115,7 @@ class MockGui:
         print('called ReaderGui.set_focus_to with args', args)
     def set_listitem_text(self, *args):
         print('called ReaderGui.set_listitem_text with args', args)
+        return args[2]
     def set_list_selected_item(self, *args):
         print('called ReaderGui.set_list_selected_item with args', args)
     def set_selector_text(self, *args):
@@ -132,10 +138,11 @@ class MockGui:
         print('called Gui.unset_waiting_cursor')
 
 
-def test_waiting_cursor(monkeypatch, capsys):
+def test_waiting_cursor(capsys):
     """unittest for main.waiting_cursor
     """
     class MockGui:
+        "stub"
         def set_waiting_cursor(self):
             print('called Gui.set_waiting_cursor')
         def unset_waiting_cursor(self):
@@ -247,24 +254,24 @@ class TestReader:
             "called ReaderGui.add_text_to_line with args ('line', 'Select + Move drum samples:')\n"
             "called ReaderGui.end_screen_line with args ('line',)\n"
             "called ReaderGui.start_screen_line with args ()\n"
-            "called ReaderGui.start_column with args (9,)\n"
+            "called ReaderGui.start_column with args ('line', 9)\n"
             "called ReaderGui.add_text_to_column with args"
             " ('column', 'Reorder\\nremaining\\ninstruments:')\n"
             "called ReaderGui.add_buttons_to_column with args"
             f" ('column', [('Move U&p', {testobj.move_inst_up}),"
             f" ('Move D&own', {testobj.move_inst_down})])\n"
             "called ReaderGui.end_column with args ('column', 'line')\n"
-            "called ReaderGui.start_column with args (None,)\n"
+            "called ReaderGui.start_column with args ('line', None)\n"
             "called ReaderGui.add_list_to_column with args ('column',)\n"
             "called ReaderGui.end_column with args ('column', 'line', None)\n"
-            "called ReaderGui.start_column with args ()\n"
+            "called ReaderGui.start_column with args ('line',)\n"
             "called ReaderGui.add_buttons_to_column with args"
             f" ('column', [('→', {testobj.move_to_right}), ('←', {testobj.move_to_left})])\n"
             "called ReaderGui.end_column with args ('column', 'line')\n"
-            "called ReaderGui.start_column with args (None,)\n"
+            "called ReaderGui.start_column with args ('line', None)\n"
             "called ReaderGui.add_list_to_column with args ('column',)\n"
             "called ReaderGui.end_column with args ('column', 'line', None)\n"
-            "called ReaderGui.start_column with args (9,)\n"
+            "called ReaderGui.start_column with args ('line', 9)\n"
             "called ReaderGui.add_text_to_column with args ('column', 'Reorder\\ndrum samples:')\n"
             "called ReaderGui.add_buttons_to_column with args"
             f" ('column', [('Move &Up', {testobj.move_drum_up}),"
@@ -296,7 +303,7 @@ class TestReader:
             "called ReaderGui.add_button_to_line with args"
             f" ('line', '&Create transcription files', {testobj.create_files})\n"
             "called ReaderGui.add_button_to_line"
-            f" with args ('line', 'E&xit', {testobj.gui.close})\n"
+            f" with args ('line', 'E&xit', {testobj.exit})\n"
             "called ReaderGui.end_screen_line with args ('line',)\n"
             "called ReaderGui.finalize_screen with args ('selector',)\n")
 
@@ -458,6 +465,7 @@ class TestReader:
         """unittest for Reader.load_module
         """
         class MockReader:
+            "stub"
             nondrums = []
             drums = []
             def __init__(self, pad):
@@ -465,19 +473,16 @@ class TestReader:
         def mock_get(*args):
             print('called ReaderGui.get_selector_text with args', args)
             return str(modfile)
-        def mock_get_2(*args):
-            print('called ReaderGui.get_selector_text with args', args)
-            return ''
         testobj = self.setup_testobj(monkeypatch, capsys)
         monkeypatch.setattr(testee, 'readers', {'xxx': MockReader})
         monkeypatch.setattr(testee.shared, 'basedir', testee.pathlib.Path('mockbase'))
         monkeypatch.setattr(testee.shared, 'known_files', ['xxx', 'XXX'])
         testobj.load_module()
-        assert not hasattr(testobj ,'loaded')
-        assert not hasattr(testobj ,'nondrums')
-        assert not hasattr(testobj ,'drums')
-        assert not hasattr(testobj ,'usedtohave')
-        assert not hasattr(testobj ,'newdir')
+        assert not hasattr(testobj, 'loaded')
+        assert not hasattr(testobj, 'nondrums')
+        assert not hasattr(testobj, 'drums')
+        assert not hasattr(testobj, 'usedtohave')
+        assert not hasattr(testobj, 'newdir')
         assert capsys.readouterr().out == (
                 "called ReaderGui.get_selector_text with args ('ask_modfile',)\n"
                 "called ReaderGui.show_message with args"
@@ -485,22 +490,22 @@ class TestReader:
         modfile = tmp_path / 'xxx.yyy'
         monkeypatch.setattr(testobj.gui, 'get_selector_text', mock_get)
         testobj.load_module()
-        assert not hasattr(testobj ,'loaded')
-        assert not hasattr(testobj ,'nondrums')
-        assert not hasattr(testobj ,'drums')
-        assert not hasattr(testobj ,'usedtohave')
-        assert not hasattr(testobj ,'newdir')
+        assert not hasattr(testobj, 'loaded')
+        assert not hasattr(testobj, 'nondrums')
+        assert not hasattr(testobj, 'drums')
+        assert not hasattr(testobj, 'usedtohave')
+        assert not hasattr(testobj, 'newdir')
         assert capsys.readouterr().out == (
                 "called ReaderGui.get_selector_text with args ('ask_modfile',)\n"
                 "called ReaderGui.show_message with args"
                 " ('qqlq', 'File does not exist')\n")
         modfile.touch()
         testobj.load_module()
-        assert not hasattr(testobj ,'loaded')
-        assert not hasattr(testobj ,'nondrums')
-        assert not hasattr(testobj ,'drums')
-        assert not hasattr(testobj ,'usedtohave')
-        assert not hasattr(testobj ,'newdir')
+        assert not hasattr(testobj, 'loaded')
+        assert not hasattr(testobj, 'nondrums')
+        assert not hasattr(testobj, 'drums')
+        assert not hasattr(testobj, 'usedtohave')
+        assert not hasattr(testobj, 'newdir')
         assert capsys.readouterr().out == (
                 "called ReaderGui.get_selector_text with args ('ask_modfile',)\n"
                 "called ReaderGui.show_message with args"
@@ -573,13 +578,13 @@ class TestReader:
         testobj = self.setup_testobj(monkeypatch, capsys)
         testobj.activate_left()
         assert capsys.readouterr().out == (
-                "called ReaderGui.get_list_selected_item with args ('list_samples',)\n"
+                # "called ReaderGui.get_list_selected_item with args ('list_samples',)\n"
                 "called ReaderGui.set_focus_to with args ('list_samples',)\n")
         testobj.gui.get_list_selected_item = mock_get
         testobj.activate_left()
         assert capsys.readouterr().out == (
-                "called ReaderGui.get_list_selected_item with args ('list_samples',)\n"
-                "called ReaderGui.set_list_selected_item with args ('list_samples', 'item')\n"
+                # "called ReaderGui.get_list_selected_item with args ('list_samples',)\n"
+                # "called ReaderGui.set_list_selected_item with args ('list_samples', 'item')\n"
                 "called ReaderGui.set_focus_to with args ('list_samples',)\n")
 
     def test_activate_right(self, monkeypatch, capsys):
@@ -591,13 +596,13 @@ class TestReader:
         testobj = self.setup_testobj(monkeypatch, capsys)
         testobj.activate_right()
         assert capsys.readouterr().out == (
-                "called ReaderGui.get_list_selected_item with args ('mark_samples',)\n"
+                # "called ReaderGui.get_list_selected_item with args ('mark_samples',)\n"
                 "called ReaderGui.set_focus_to with args ('mark_samples',)\n")
         testobj.gui.get_list_selected_item = mock_get
         testobj.activate_right()
         assert capsys.readouterr().out == (
-                "called ReaderGui.get_list_selected_item with args ('mark_samples',)\n"
-                "called ReaderGui.set_list_selected_item with args ('mark_samples', 'item')\n"
+                # "called ReaderGui.get_list_selected_item with args ('mark_samples',)\n"
+                # "called ReaderGui.set_list_selected_item with args ('mark_samples', 'item')\n"
                 "called ReaderGui.set_focus_to with args ('mark_samples',)\n")
 
     def test_check_selected(self, monkeypatch, capsys):
@@ -704,40 +709,42 @@ class TestReader:
         assert testobj.usedtohave == {'xxx': 'q'}
         assert capsys.readouterr().out == (
             "called ReaderGui.remove_from_list_by_item with args ('samplelist', 'zzz (r)')\n"
-            "called ReaderGui.remove_from_list_by_item with args ('samplelist', 'xxx+yyy')\n"
-            "called ReaderGui.remove_from_list_by_item with args ('samplelist', 'xxx')\n"
-            "called ReaderGui.clear_list_selection with args ('tolist',)\n"
-            "called ReaderGui.get_listitem_text with args ('tolist', 'item-xxx')\n"
-            "called ReaderGui.set_listitem_text with args ('tolist', 'item-xxx', 'item-xxx (i)')\n"
-            "called ReaderGui.add_item_to_selector with args ('tolist', 'item-xxx')\n"
-            "called ReaderGui.set_list_selected_item with args ('tolist', 'item-xxx')\n"
-            "called ReaderGui.get_listitem_text with args ('tolist', 'item-xxx+yyy')\n"
-            "called ReaderGui.set_listitem_text with args ('tolist', 'item-xxx+yyy',"
-            " 'item-xxx+yyy (iy)')\n"
-            "called ReaderGui.add_item_to_selector with args ('tolist', 'item-xxx+yyy')\n"
-            "called ReaderGui.set_list_selected_item with args ('tolist', 'item-xxx+yyy')\n"
-            "called ReaderGui.get_listitem_text with args ('tolist', 'item-zzz (r)')\n"
-            "called ReaderGui.set_listitem_text with args ('tolist', 'item-zzz (r)',"
+            "called ReaderGui.get_listitem_text with args ('samplelist', 'item-zzz (r)')\n"
+            "called ReaderGui.set_listitem_text with args ('samplelist', 'item-zzz (r)',"
             " 'item-zzz (r) (i)')\n"
-            "called ReaderGui.add_item_to_selector with args ('tolist', 'item-zzz (r)')\n"
-            "called ReaderGui.set_list_selected_item with args ('tolist', 'item-zzz (r)')\n"
+            "called ReaderGui.remove_from_list_by_item with args ('samplelist', 'xxx+yyy')\n"
+            "called ReaderGui.get_listitem_text with args ('samplelist', 'item-xxx+yyy')\n"
+            "called ReaderGui.set_listitem_text with args ('samplelist', 'item-xxx+yyy',"
+            " 'item-xxx+yyy (iy)')\n"
+            "called ReaderGui.remove_from_list_by_item with args ('samplelist', 'xxx')\n"
+            "called ReaderGui.get_listitem_text with args ('samplelist', 'item-xxx')\n"
+            "called ReaderGui.set_listitem_text with args ('samplelist', 'item-xxx',"
+            " 'item-xxx (i)')\n"
+            "called ReaderGui.clear_list_selection with args ('tolist',)\n"
+            "called readerGui.insert_listitem with args ('tolist', 'item-xxx (i)')\n"
+            "called ReaderGui.set_list_selected_item with args ('tolist', 'item-xxx (i)')\n"
+            "called readerGui.insert_listitem with args ('tolist', 'item-xxx+yyy (iy)')\n"
+            "called ReaderGui.set_list_selected_item with args ('tolist', 'item-xxx+yyy (iy)')\n"
+            "called readerGui.insert_listitem with args ('tolist', 'item-zzz (r) (i)')\n"
+            "called ReaderGui.set_list_selected_item with args ('tolist', 'item-zzz (r) (i)')\n"
             "called ReaderGui.set_focus_to with args ('tolist',)\n")
         testobj.usedtohave = {}
         testobj.move_sideways(['xxx (q)', 'xxx+yyy (z)'], 'fromlist', 'tolist')
         assert testobj.usedtohave == {'item-xxx': 'q', 'item-xxx+yyy': 'z'}
         assert capsys.readouterr().out == (
             "called ReaderGui.remove_from_list_by_item with args ('fromlist', 'xxx+yyy (z)')\n"
-            "called ReaderGui.remove_from_list_by_item with args ('fromlist', 'xxx (q)')\n"
-            "called ReaderGui.clear_list_selection with args ('tolist',)\n"
-            "called ReaderGui.get_listitem_text with args ('tolist', 'item-xxx (q)')\n"
-            "called ReaderGui.set_listitem_text with args ('tolist', 'item-xxx (q)', 'item-xxx')\n"
-            "called ReaderGui.add_item_to_selector with args ('tolist', 'item-xxx (q)')\n"
-            "called ReaderGui.set_list_selected_item with args ('tolist', 'item-xxx (q)')\n"
-            "called ReaderGui.get_listitem_text with args ('tolist', 'item-xxx+yyy (z)')\n"
-            "called ReaderGui.set_listitem_text with args ('tolist', 'item-xxx+yyy (z)',"
+            "called ReaderGui.get_listitem_text with args ('fromlist', 'item-xxx+yyy (z)')\n"
+            "called ReaderGui.set_listitem_text with args ('fromlist', 'item-xxx+yyy (z)',"
             " 'item-xxx+yyy')\n"
-            "called ReaderGui.add_item_to_selector with args ('tolist', 'item-xxx+yyy (z)')\n"
-            "called ReaderGui.set_list_selected_item with args ('tolist', 'item-xxx+yyy (z)')\n"
+            "called ReaderGui.remove_from_list_by_item with args ('fromlist', 'xxx (q)')\n"
+            "called ReaderGui.get_listitem_text with args ('fromlist', 'item-xxx (q)')\n"
+            "called ReaderGui.set_listitem_text with args ('fromlist', 'item-xxx (q)',"
+            " 'item-xxx')\n"
+            "called ReaderGui.clear_list_selection with args ('tolist',)\n"
+            "called readerGui.insert_listitem with args ('tolist', 'item-xxx')\n"
+            "called ReaderGui.set_list_selected_item with args ('tolist', 'item-xxx')\n"
+            "called readerGui.insert_listitem with args ('tolist', 'item-xxx+yyy')\n"
+            "called ReaderGui.set_list_selected_item with args ('tolist', 'item-xxx+yyy')\n"
             "called ReaderGui.set_focus_to with args ('tolist',)\n")
 
     def test_move_drum_up(self, monkeypatch, capsys):
@@ -858,7 +865,7 @@ class TestReader:
                 "called ReaderGui.remove_from_list_by_index with args ('listbox', 1)\n"
                 "called readerGui.insert_listitem with args ('listbox', 'item-1', 0)\n"
                 "called ReaderGui.select_item with args ('listbox', 'item-1')\n"
-                "called ReaderGui.ensure_item_visible with args ('listbox', 'item-1')\n")
+                "called ReaderGui.ensure_item_visible with args ('listbox', 1)\n")
 
     def test_move_down(self, monkeypatch, capsys):
         """unittest for Reader.move_down
@@ -879,7 +886,7 @@ class TestReader:
                 "called ReaderGui.remove_from_list_by_index with args ('listbox', 0)\n"
                 "called readerGui.insert_listitem with args ('listbox', 'item-0', 1)\n"
                 "called ReaderGui.select_item with args ('listbox', 'item-0')\n"
-                "called ReaderGui.ensure_item_visible with args ('listbox', 'item-0')\n")
+                "called ReaderGui.ensure_item_visible with args ('listbox', 0)\n")
         testobj.gui.get_selected_rowindex = mock_get_index
         testobj.move_down('listbox', selected)
         assert capsys.readouterr().out == (
@@ -931,8 +938,8 @@ class TestReader:
                 "called ReaderGui.get_text_from_user with args"
                 " ('qqlq', 'Enter letter(s) to be printed for \"inst\"\\n"
                 "(\"*\" for a midi drumtrack)') {'text': 'data'}\n"
-                "called ReaderGui.set_listitem_text with args"
-                " ('mark_samples', 'x', 'inst (text)')\n")
+                "called ReaderGui.set_listitem_text with args ('mark_samples', 'x',"
+                " 'inst (text)')\n")
 
     def test_remove(self, monkeypatch, capsys):
         """unittest for Reader.remove
@@ -1129,8 +1136,13 @@ class TestReader:
     def test_get_instrument_filename(self, monkeypatch, capsys):
         """unittest for Reader.get_instrument_filename
         """
+        def mock_get(*args):
+            print('called MockReaderGui.get_textfield_value with args', args)
+            return args[0]
         testobj = self.setup_testobj(monkeypatch, capsys)
-        testobj.newdir = 'newdir'
+        testobj.gui.get_textfield_value = mock_get
+        # testobj.newdir = 'newdir'
+        testobj.dest = 'newdir'
         testobj.dts = 'timestamp'
         testobj.ftype = 'mod'
         assert testobj.get_instrument_filename('instname') == "newdir/timestamp-mod-instname"
