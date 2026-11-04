@@ -1,6 +1,7 @@
 """unittests for ./readerapp/main.py
 """
 import types
+import pytest
 from readerapp import main as testee
 
 
@@ -473,6 +474,27 @@ class TestReader:
             drums = []
             def __init__(self, pad):
                 print(f"called XxxReader with arg '{pad}'")
+        class MockReader2:
+            "stub"
+            nondrums = []
+            drums = []
+            def __init__(self, pad):
+                print(f"called XxxReader with arg '{pad}'")
+                raise FileNotFoundError("[Errno 2] No such file or directory: 'midicsv'")
+        class MockReader3:
+            "stub"
+            nondrums = []
+            drums = []
+            def __init__(self, pad):
+                print(f"called XxxReader with arg '{pad}'")
+                raise FileNotFoundError("[Errno 2] No such file or directory: 'lmms'")
+        class MockReader4:
+            "stub"
+            nondrums = []
+            drums = []
+            def __init__(self, pad):
+                print(f"called XxxReader with arg '{pad}'")
+                raise FileNotFoundError("[Errno 2] No such file or directory: 'xxxx'")
         def mock_get(*args):
             print('called ReaderGui.get_selector_text with args', args)
             return str(modfile)
@@ -513,8 +535,67 @@ class TestReader:
                 "called ReaderGui.get_selector_text with args ('ask_modfile',)\n"
                 "called ReaderGui.show_message with args"
                 " ('qqlq', 'Unknown extension for module')\n")
+
         modfile = tmp_path / 'yyy.xxx'
         modfile.touch()
+        monkeypatch.setattr(testee, 'readers', {'xxx': MockReader2})
+        # breakpoint()
+        testobj.load_module()
+        # assert isinstance(testobj.loaded, MockReader2)
+        # assert testobj.nondrums == []
+        # assert testobj.drums == []
+        # assert testobj.usedtohave == {}
+        # assert testobj.newdir == 'mockbase/yyy'
+        assert capsys.readouterr().out == (
+            "called ReaderGui.get_selector_text with args ('ask_modfile',)\n"
+            "called Gui.set_waiting_cursor\n"
+            f"called XxxReader with arg '{tmp_path}/yyy.xxx'\n"
+            # "called ReaderGui.clear_listbox with args ('list_samples',)\n"
+            # "called ReaderGui.populate_listbox with args ('list_samples', [])\n"
+            # "called ReaderGui.clear_listbox with args ('mark_samples',)\n"
+            # "called ReaderGui.set_textfield_value with args ('destfield', 'mockbase/yyy')\n"
+            "called Gui.unset_waiting_cursor\n"
+            "called ReaderGui.show_message with args"
+            " ('qqlq', \"Can't read midi files. Please install the Python package 'midicsv'\")\n")
+
+        monkeypatch.setattr(testee, 'readers', {'xxx': MockReader3})
+        testobj.load_module()
+        # assert isinstance(testobj.loaded, MockReader3)
+        # assert testobj.nondrums == []
+        # assert testobj.drums == []
+        # assert testobj.usedtohave == {}
+        # assert testobj.newdir == 'mockbase/yyy'
+        assert capsys.readouterr().out == (
+                "called ReaderGui.get_selector_text with args ('ask_modfile',)\n"
+                "called Gui.set_waiting_cursor\n"
+                f"called XxxReader with arg '{tmp_path}/yyy.xxx'\n"
+                # "called ReaderGui.clear_listbox with args ('list_samples',)\n"
+                # "called ReaderGui.populate_listbox with args ('list_samples', [])\n"
+                # "called ReaderGui.clear_listbox with args ('mark_samples',)\n"
+                # "called ReaderGui.set_textfield_value with args ('destfield', 'mockbase/yyy')\n"
+                "called Gui.unset_waiting_cursor\n"
+                "called ReaderGui.show_message with args"
+                " ('qqlq', \"Can't read packed LMMS files. Please install the LMMS program\")\n")
+
+        monkeypatch.setattr(testee, 'readers', {'xxx': MockReader4})
+        with pytest.raises(FileNotFoundError):
+            testobj.load_module()
+        # assert isinstance(testobj.loaded, MockReader3)
+        # assert testobj.nondrums == []
+        # assert testobj.drums == []
+        # assert testobj.usedtohave == {}
+        # assert testobj.newdir == 'mockbase/yyy'
+        assert capsys.readouterr().out == (
+                "called ReaderGui.get_selector_text with args ('ask_modfile',)\n"
+                "called Gui.set_waiting_cursor\n"
+                f"called XxxReader with arg '{tmp_path}/yyy.xxx'\n"
+                # "called ReaderGui.clear_listbox with args ('list_samples',)\n"
+                # "called ReaderGui.populate_listbox with args ('list_samples', [])\n"
+                # "called ReaderGui.clear_listbox with args ('mark_samples',)\n"
+                # "called ReaderGui.set_textfield_value with args ('destfield', 'mockbase/yyy')\n"
+                "called Gui.unset_waiting_cursor\n")
+
+        monkeypatch.setattr(testee, 'readers', {'xxx': MockReader})
         testobj.load_module()
         assert isinstance(testobj.loaded, MockReader)
         assert testobj.nondrums == []

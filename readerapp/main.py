@@ -142,6 +142,7 @@ class Reader:
     def run(self):
         "send the screen and handle all the events"
         self.gui.go()
+        return
 
     def activate_filename(self, *args):
         """Move focus to the filename field
@@ -187,7 +188,19 @@ class Reader:
             self.gui.show_message(self.title, msg)
             return
         self.gui.set_waiting_cursor()
-        self.loaded = readers[self.ftype](pad)
+        try:
+            self.loaded = readers[self.ftype](pad)
+        except FileNotFoundError as e:
+            self.gui.unset_waiting_cursor()
+            if "'midicsv'" in str(e):
+                msg = "Can't read midi files. Please install the Python package 'midicsv'"
+            elif "'lmms'" in str(e):
+                msg = "Can't read packed LMMS files. Please install the LMMS program"
+            else:
+                raise
+        if msg:
+            self.gui.show_message(self.title, msg)
+            return
         self.nondrums = self.loaded.nondrums
         self.drums = self.loaded.drums
         self.gui.clear_listbox(self.list_samples)
