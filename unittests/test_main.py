@@ -91,6 +91,9 @@ class MockGui:
     def get_selector_text(self, *args):
         print('called ReaderGui.get_selector_text with args', args)
         return ''
+    def get_spinbox_value(self, *args):
+        print('called ReaderGui.get_spinbox_value with args', args)
+        return 0
     def get_textfield_value(self, *args):
         print('called ReaderGui.get_textfield_value with args', args)
         return ''
@@ -1169,27 +1172,36 @@ class TestReader:
         testobj.newdir = tmp_path / 'xxx' / 'yyy'
         testobj.check_align = 'check_align'
         testobj.check_full = 'check_full'
+        testobj.max_events = 'max_events'
+        testobj.check_nonempty = 'check_nonempty'
+        testobj.check_allinone = 'check_allinone'
         testobj.loaded = types.SimpleNamespace(process=mock_process)
         testobj.do_creation()
         assert testee.pathlib.Path(testobj.newdir).exists()
         assert testobj.dts == '20000101000000'
-        assert testobj.loaded.short_format
-        assert not testobj.loaded.show_continual
         assert capsys.readouterr().out == (
                 "called Gui.set_waiting_cursor\n"
                 "called ReaderGui.get_checkbox_value with args ('check_align',)\n"
                 "called ReaderGui.get_checkbox_value with args ('check_full',)\n"
-                f"called ReaderModule.process with args ({testobj},)\n"
+                "called ReaderGui.get_spinbox_value with args ('max_events',)\n"
+                "called ReaderGui.get_checkbox_value with args ('check_nonempty',)\n"
+                "called ReaderGui.get_checkbox_value with args ('check_allinone',)\n"
+                f"called ReaderModule.process with args ({testobj},"
+                " {'short_format': True, 'continuous': False, 'max_events': 0,"
+                " 'crop_empty': False, 'single_file': False})\n"
                 "called Gui.unset_waiting_cursor\n")
         testobj.loaded.process = mock_process_2
         testobj.do_creation()
         assert testobj.dts == '20000101000000'
-        assert testobj.loaded.short_format
-        assert not testobj.loaded.show_continual
         assert capsys.readouterr().out == (
                 "called Gui.set_waiting_cursor\n"
                 "called ReaderGui.get_checkbox_value with args ('check_align',)\n"
                 "called ReaderGui.get_checkbox_value with args ('check_full',)\n"
-                f"called ReaderModule.process with args ({testobj},)\n"
+                "called ReaderGui.get_spinbox_value with args ('max_events',)\n"
+                "called ReaderGui.get_checkbox_value with args ('check_nonempty',)\n"
+                "called ReaderGui.get_checkbox_value with args ('check_allinone',)\n"
+                f"called ReaderModule.process with args ({testobj},"
+                " {'short_format': True, 'continuous': False, 'max_events': 0,"
+                " 'crop_empty': False, 'single_file': False})\n"
                 "called ReaderGui.show_message with args ('qqlq', 'x\\ny')\n"
                 "called Gui.unset_waiting_cursor\n")

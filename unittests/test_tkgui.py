@@ -744,9 +744,20 @@ class TestReaderGui:
         """
         testobj = self.setup_testobj(monkeypatch, capsys)
         checkbox = mocktk.MockCheckBox()
-        assert capsys.readouterr().out == "called CheckBox.__init__ with args () {}\n"
-        testobj.textvars = {checkbox: 'xxx'}
-        assert testobj.get_checkbox_value(checkbox)
+        testobj.textvars[checkbox] = mocktk.MockStringVar()
+        assert capsys.readouterr().out == ("called CheckBox.__init__ with args () {}\n"
+                                           "called StringVar.__init__ with args ()\n")
+        assert not testobj.get_checkbox_value(checkbox)
+
+    def test_get_spinbox_value(self, monkeypatch, capsys):
+        """unittest for ReaderGui.get_spinbox_value
+        """
+        testobj = self.setup_testobj(monkeypatch, capsys)
+        spinbox = mocktk.MockSpinBox()
+        testobj.textvars[spinbox] = mocktk.MockIntVar()
+        assert capsys.readouterr().out == ("called SpinBox.__init__ with args () {}\n"
+                                           "called IntVar.__init__ with args ()\n")
+        assert testobj.get_spinbox_value(spinbox) == ''
 
     def test_close(self, monkeypatch, capsys):
         """unittest for readerGui.close

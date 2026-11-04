@@ -245,8 +245,8 @@ class ReaderGui(qtw.QWidget):
         item.setSelected(True)
 
     def ensure_item_visible(self, lb, item):
-        "make sure a list item can vbe seen"
-        lb.scrollToItem(item)
+        "make sure a list item can be seen"
+        lb.scrollToItem(lb.item(item))  # note: argument is an index
 
     def clear_list_selection(self, lb):
         "clear the selection in a listbox"
@@ -290,3 +290,7 @@ class ReaderGui(qtw.QWidget):
     def get_checkbox_value(self, checkbox):
         "return the state of a checkbox"
         return checkbox.isChecked()
+
+    def get_spinbox_value(self, spinbox):
+        "return the value in a spinbox"
+        return spinbox.value()

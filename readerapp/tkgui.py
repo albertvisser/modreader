@@ -322,7 +322,11 @@ class ReaderGui(ttk.Frame):
 
     def get_checkbox_value(self, checkbox):
         "return the state of a checkbox"
-        return bool(self.textvars[checkbox])
+        return bool(self.textvars[checkbox].get())
+
+    def get_spinbox_value(self, spinbox):
+        "return the value in a spinbox"
+        return self.textvars[spinbox].get()
 
     def close(self):
         "end the applicationzc"

@@ -500,8 +500,9 @@ class TestReaderGui:
         testobj = self.setup_testobj(monkeypatch, capsys)
         lb = mockqtw.MockListBox()
         assert capsys.readouterr().out == "called List.__init__\n"
-        testobj.ensure_item_visible(lb, 'item')
-        assert capsys.readouterr().out == "called List.scrollToItem with arg `item`\n"
+        testobj.ensure_item_visible(lb, 1)
+        assert capsys.readouterr().out == ("called List.item with arg 1\n"
+                                           "called List.scrollToItem with arg `None`\n")
 
     def test_clear_list_selection(self, monkeypatch, capsys):
         """unittest for ReaderGui.clear_list_selection
@@ -629,3 +630,12 @@ class TestReaderGui:
         assert capsys.readouterr().out == "called CheckBox.__init__ with args () {}\n"
         assert not testobj.get_checkbox_value(cb)
         assert capsys.readouterr().out == "called CheckBox.isChecked\n"
+
+    def test_get_spinbox_value(self, monkeypatch, capsys):
+        """unittest for ReaderGui.get_spinbox_value
+        """
+        testobj = self.setup_testobj(monkeypatch, capsys)
+        sb = mockqtw.MockSpinBox()
+        assert capsys.readouterr().out == "called SpinBox.__init__\n"
+        assert not testobj.get_spinbox_value(sb)
+        assert capsys.readouterr().out == "called SpinBox.value\n"
