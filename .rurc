@@ -6,10 +6,22 @@ main = test_main.py
 qtgui = test_qtgui.py
 tkgui = test_tkgui.py
 shared = test_shared.py
+med = test_medreader.py
+mod = test_modreader.py
+xm = test_xmreader.py
+mid = test_midreader.py
+rpp = test_rppreader.py
+mmp = test_mmpreader.py
 
 [testees]
 main = readerapp/main.py
 qtgui = readerapp/qtgui.py
 tkgui = readerapp/tkgui.py
 shared = readerapp/shared.py
+med = readerapp/medreader.py
+mod = readerapp/modreader.py
+xm = readerapp/xmreader.py
+mid = readerapp/midreader.py
+rpp = readerapp/rppreader.py
+mmp = readerapp/mmpreader.py
 
