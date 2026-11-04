@@ -584,7 +584,7 @@ class TestExtModule:
         assert testobj.build_pattern_and_playseq_data([], []) == ([], [])
         assert testobj.pattern_lengths == []
         assert capsys.readouterr().out == "called ExtModule._get_pattlens_from_playseqs\n"
-        testobj.samplenames = [(0, 'aaa'), (1, 'bbb')]
+        testobj.samplenames = [(1, 'aaa'), (2, 'bbb')]
         nondrums = testobj.samplenames
         testobj._get_pattlens_from_playseqs = mock_get_2
         assert testobj.build_pattern_and_playseq_data(nondrums, []) == (
@@ -596,7 +596,7 @@ class TestExtModule:
                 "called shared.add_letter_if_drumsample with args (1, 'bbb', [])\n"
                 "called ExtModule._remove_duplicate_patterns with args (2,)\n"
                 "called ExtModule._get_pattlens_from_playseqs\n")
-        testobj.samplenames = [(0, 'aaa'), (1, 'bbb'), (2, 'ccc'), (3, 'ddd')]
+        testobj.samplenames = [(1, 'aaa'), (2, 'bbb'), (3, 'ccc'), (4, 'ddd')]
         assert testobj.build_pattern_and_playseq_data(nondrums, []) == (
                 [(1, 'aaa'), (2, 'bbb'), (3, 'ccc'), (4, 'ddd')], ['xxx', 'yyy'])
         assert testobj.pattern_lengths == [1, 2]
@@ -616,45 +616,23 @@ class TestExtModule:
         assert testobj.pattern_lengths == [1, 2]
         assert capsys.readouterr().out == (
                 "called shared.add_letter_if_drumsample with args"
-                " (0, 'aaa', [(2, 'ccc'), (3, 'ddd')])\n"
+                " (0, 'aaa', [(3, 'ccc'), (4, 'ddd')])\n"
                 "called ExtModule._remove_duplicate_patterns with args (1,)\n"
                 "called shared.add_letter_if_drumsample with args"
-                " (1, 'bbb', [(2, 'ccc'), (3, 'ddd')])\n"
+                " (1, 'bbb', [(3, 'ccc'), (4, 'ddd')])\n"
                 "called ExtModule._remove_duplicate_patterns with args (2,)\n"
                 "called shared.add_letter_if_drumsample with args"
-                " (2, 'ccc', [(2, 'ccc'), (3, 'ddd')])\n"
+                " (2, 'ccc', [(3, 'ccc'), (4, 'ddd')])\n"
                 "called shared.add_letter_if_drumsample with args"
-                " (3, 'ddd', [(2, 'ccc'), (3, 'ddd')])\n"
+                " (3, 'ddd', [(3, 'ccc'), (4, 'ddd')])\n"
                 # "called ExtModule._init_drumpatterns_from_single_instrument_pattern_data"
                 # " with args ([(2, 'ccc'), (3, 'ddd')],)\n"
                 # "called ExtModule._extend_drumpatterns_from_multi_instrument_pattern_data"
                 # " with args (['singleinst', 'patterndata'],)\n"
-                "called ExtModule._reorg_drumpatterns with args ([(2, 'ccc'), (3, 'ddd')],)\n"
+                "called ExtModule._reorg_drumpatterns with args ([(3, 'ccc'), (4, 'ddd')],)\n"
                 "called ExtModule._remove_duplicate_drum_patterns with args"
                 " (['complete', 'patterndata'],)\n"
                 "called ExtModule._get_pattlens_from_playseqs\n")
-
-    def test_get_pattlens_from_playseqs(self, monkeypatch, capsys):
-        """unittest for ExtModule._get_pattlens_from_playseqs
-        """
-        testobj = self.setup_testobj(monkeypatch, capsys)
-        testobj.playseq_per_inst = {1: [1, 2], 2: [1, 2, 3], 3: [1, 2]}
-        testobj.patterns_per_inst = {1: {0: {'len': 2}, 1: {'len': 2}, 2: {'len': 2}},
-                                     2: {0: {'len': 2}, 1: {'len': 2}, 2: {'len': 2}},
-                                     3: {0: {'len': 2}, 1: {'len': 2}, 2: {'len': 2}}}
-        assert testobj._get_pattlens_from_playseqs() == (
-                [2, 2, 2], ['Alarm! Niet alle tracks hebben evenveel pattern events'])
-        assert capsys.readouterr().out == ""
-        testobj.playseq_per_inst = {1: [1, 2, 3], 2: [1, 2, 3], 3: [1, 2, 3]}
-        testobj.patterns_per_inst = {1: {0: {'len': 4}, 1: {'len': 4}, 2: {'len': 4}},
-                                     2: {0: {'len': 4}, 1: {'len': 3}, 2: {'len': 4}},
-                                     3: {0: {'len': 4}, 1: {'len': 4}, 2: {'len': 4}}}
-        assert testobj._get_pattlens_from_playseqs() == (
-                [4, 4, 4], ['Alarm! Verschillende lengtes voor pattern event 1'])
-        assert capsys.readouterr().out == ""
-        testobj.playseq_per_inst = {1: [1, 2, 3], 2: [1, -1, 3], 3: [1, 2, 3]}
-        assert testobj._get_pattlens_from_playseqs() == ([4, 4, 4], [])
-        assert capsys.readouterr().out == ""
 
     def test_remove_duplicate_patterns(self, monkeypatch, capsys):
         """unittest for ExtModule.remove_duplicate_patterns
@@ -692,6 +670,46 @@ class TestExtModule:
         assert testobj.patterns_per_inst == {0: ['patt1', 'patt2']}
         assert testobj.playseq_per_inst == {0: [1, 1, 1, 2, -1]}
         assert capsys.readouterr().out == ""
+
+    def test_remove_duplicate_drum_patterns(self, monkeypatch, capsys):
+        """unittest for ExtModule.remove_duplicate_drum_patterns
+        """
+        testobj = self.setup_testobj(monkeypatch, capsys)
+        # drumpatterns (arg) -> self.patterns_per_inst['drums'] / self.playseq_per_inst['drums']
+        drumpatterns = {}
+        testobj.pattern_list = []
+        testobj.patterns_per_inst = {}
+        testobj.playseq_per_inst = testee.collections.defaultdict(list)
+        testobj._remove_duplicate_drum_patterns(drumpatterns)
+        assert testobj.patterns_per_inst['drums'] == []
+        assert testobj.playseq_per_inst == {}
+
+        drumpatterns = {
+                1: {'len': [('x', 4), ('y', 4)], 'x': [0, 2], 'y': [1, 3]},
+                2: {'len': [('x', 4), ('y', 4)], 'x': [0, 2], 'y': [1, 3]},
+                3: {'len': [('x', 4), ('y', 4)], 'x': [0, 1, 2, 3], 'y': [1, 3]},
+                4: {'len': [('x', 4), ('y', 4)], 'x': [0, 2], 'y': [1, 2, 3]},
+                }
+        testobj.pattern_list = [1, 2, 1, 2, 3, 4]
+        # testobj.pattern_data = {'drums': ''}
+        # testobj.playseq = [1, 2, 3]
+        # testobj.songlen = 2
+        # testobj.playseq_per_inst = {'drums': []}
+        # samplist = [(1, 's'), (2, 'b'), (3, 'bs')]
+        # testobj.patterns = {1: {0: [4, (0, 'E 5'), (2, 'E 5')], 1: [4, (0, 'E 5'), (2, 'E 5')],
+        #                         2: [4, (0, 'E 5'), (2, 'E 5')], 3: [4, (1, 'E 5'), (3, 'E 5')],
+        #                         4: [4, (0, 'E 5'), (2, 'E 5')]},
+        #                     2: {0: [4, (1, 'E 5'), (2, 'E 5')], 1: [4, (1, 'E 5'), (2, 'E 5')],
+        #                         2: [4, (1, 'E 5'), (2, 'E 5')], 3: [4, (0, 'E 5'), (4, 'E 5')],
+        #                         4: [4, (1, 'E 5'), (2, 'E 5')]},
+        #                     4: {0: [4, (0, 0)]}}
+        testobj._remove_duplicate_drum_patterns(drumpatterns)
+        assert testobj.patterns_per_inst['drums'] == [{'len': 4, 'x': [0, 2], 'y': [1, 3]},
+                                                      {'len': 4, 'x': [0, 1, 2, 3], 'y': [1, 3]},
+                                                      {'len': 4, 'x': [0, 2], 'y': [1, 2, 3]}]
+        assert testobj.playseq_per_inst['drums'] == [1, 1, 1, 1, 2, 3]
+        # 317 melding ongelijke lengtes
+        # 351 seq niet in renumber
 
     # def test_init_drumpatterns_from_single_   instrument_pattern_data(self, monkeypatch, capsys):
     def test_reorg_drumpatterns(self, monkeypatch, capsys):
@@ -747,45 +765,27 @@ class TestExtModule:
     #     assert result == {}
     #     assert capsys.readouterr().out == ("")
 
-    def test_remove_duplicate_drum_patterns(self, monkeypatch, capsys):
-        """unittest for ExtModule.remove_duplicate_drum_patterns
+    def test_get_pattlens_from_playseqs(self, monkeypatch, capsys):
+        """unittest for ExtModule._get_pattlens_from_playseqs
         """
         testobj = self.setup_testobj(monkeypatch, capsys)
-        # drumpatterns (arg) -> self.patterns_per_inst['drums'] / self.playseq_per_inst['drums']
-        drumpatterns = {}
-        testobj.pattern_list = []
-        testobj.patterns_per_inst = {}
-        testobj.playseq_per_inst = testee.collections.defaultdict(list)
-        testobj._remove_duplicate_drum_patterns(drumpatterns)
-        assert testobj.patterns_per_inst['drums'] == []
-        assert testobj.playseq_per_inst == {}
-
-        drumpatterns = {
-                1: {'len': [('x', 4), ('y', 4)], 'x': [0, 2], 'y': [1, 3]},
-                2: {'len': [('x', 4), ('y', 4)], 'x': [0, 2], 'y': [1, 3]},
-                3: {'len': [('x', 4), ('y', 4)], 'x': [0, 1, 2, 3], 'y': [1, 3]},
-                4: {'len': [('x', 4), ('y', 4)], 'x': [0, 2], 'y': [1, 2, 3]},
-                }
-        testobj.pattern_list = [1, 2, 1, 2, 3, 4]
-        # testobj.pattern_data = {'drums': ''}
-        # testobj.playseq = [1, 2, 3]
-        # testobj.songlen = 2
-        # testobj.playseq_per_inst = {'drums': []}
-        # samplist = [(1, 's'), (2, 'b'), (3, 'bs')]
-        # testobj.patterns = {1: {0: [4, (0, 'E 5'), (2, 'E 5')], 1: [4, (0, 'E 5'), (2, 'E 5')],
-        #                         2: [4, (0, 'E 5'), (2, 'E 5')], 3: [4, (1, 'E 5'), (3, 'E 5')],
-        #                         4: [4, (0, 'E 5'), (2, 'E 5')]},
-        #                     2: {0: [4, (1, 'E 5'), (2, 'E 5')], 1: [4, (1, 'E 5'), (2, 'E 5')],
-        #                         2: [4, (1, 'E 5'), (2, 'E 5')], 3: [4, (0, 'E 5'), (4, 'E 5')],
-        #                         4: [4, (1, 'E 5'), (2, 'E 5')]},
-        #                     4: {0: [4, (0, 0)]}}
-        testobj._remove_duplicate_drum_patterns(drumpatterns)
-        assert testobj.patterns_per_inst['drums'] == [{'len': 4, 'x': [0, 2], 'y': [1, 3]},
-                                                      {'len': 4, 'x': [0, 1, 2, 3], 'y': [1, 3]},
-                                                      {'len': 4, 'x': [0, 2], 'y': [1, 2, 3]}]
-        assert testobj.playseq_per_inst['drums'] == [1, 1, 1, 1, 2, 3]
-        # 367 melding ongelijke lengtes
-        # 381 seq niet in renumber
+        testobj.playseq_per_inst = {1: [1, 2], 2: [1, 2, 3], 3: [1, 2]}
+        testobj.patterns_per_inst = {1: {0: {'len': 2}, 1: {'len': 2}, 2: {'len': 2}},
+                                     2: {0: {'len': 2}, 1: {'len': 2}, 2: {'len': 2}},
+                                     3: {0: {'len': 2}, 1: {'len': 2}, 2: {'len': 2}}}
+        assert testobj._get_pattlens_from_playseqs() == (
+                [2, 2, 2], ['Alarm! Niet alle tracks hebben evenveel pattern events'])
+        assert capsys.readouterr().out == ""
+        testobj.playseq_per_inst = {1: [1, 2, 3], 2: [1, 2, 3], 3: [1, 2, 3]}
+        testobj.patterns_per_inst = {1: {0: {'len': 4}, 1: {'len': 4}, 2: {'len': 4}},
+                                     2: {0: {'len': 4}, 1: {'len': 3}, 2: {'len': 4}},
+                                     3: {0: {'len': 4}, 1: {'len': 4}, 2: {'len': 4}}}
+        assert testobj._get_pattlens_from_playseqs() == (
+                [4, 4, 4], ['Alarm! Verschillende lengtes voor pattern event 1'])
+        assert capsys.readouterr().out == ""
+        testobj.playseq_per_inst = {1: [1, 2, 3], 2: [1, -1, 3], 3: [1, 2, 3]}
+        assert testobj._get_pattlens_from_playseqs() == ([4, 4, 4], [])
+        assert capsys.readouterr().out == ""
 
     def test_prepare_print_drums(self, monkeypatch, capsys):
         """unittest for ExtModule.prepare_print_drums

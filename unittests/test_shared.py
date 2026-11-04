@@ -1,5 +1,7 @@
 """unittests for ./readerapp/shared.py
 """
+import sys
+import types
 import pytest
 from readerapp import shared as testee
 
@@ -17,10 +19,10 @@ def test_log(monkeypatch, capsys):
 def test_eventsep():
     """unittest for shared.eventsep
     """
-    assert testee.eventsep(False, False) == testee.sep[False]
-    assert testee.eventsep(False, True) == testee.sep[False]
-    assert testee.eventsep(True, False) == testee.sep_long
-    assert testee.eventsep(True, True) == testee.sep[True]
+    assert testee.eventsep(False, False) == testee.sep[False]   # ' '   geen drumtrack, not short
+    assert testee.eventsep(False, True) == testee.sep[False]    # ' '   geen drumtrack, short
+    assert testee.eventsep(True, False) == testee.sep_long      # '   ' drumtrack, not short
+    assert testee.eventsep(True, True) == testee.sep[True]      # ''    drumtrack, short
 
 
 def test_get_note_name():
@@ -115,3 +117,69 @@ def test_build_patt_list():
     assert testee.build_patt_list(0, 'aaaa', item_list) == ['     0 aaaa', '',
                                                             '          1  2  3  4  5  6  7  8 ',
                                                             '          9 10 11  .  . 12 ', '']
+
+
+def test_split_up_instruments(capsys):
+    """unittest for shared.split_up_instruments
+    """
+    def mock_list(*args):
+        print('called mainapp.list_items with args', args)
+        return []
+    def mock_list_2(*args):
+        print('called mainapp.list_items with args', args)
+        return ['aaa', 'bbb']
+    mainapp = types.SimpleNamespace(assigned=([], [], ''), list_samples='list_samples',
+                                    list_items=mock_list)
+    samplenames = []
+    assert testee.split_up_instruments(mainapp, samplenames) == ([], [], '')
+    assert capsys.readouterr().out == "called mainapp.list_items with args ('list_samples',)\n"
+
+    samplenames = ['aaa', 'bbb']
+    assert testee.split_up_instruments(mainapp, samplenames) == ([], [], '')
+    assert capsys.readouterr().out == "called mainapp.list_items with args ('list_samples',)\n"
+
+    mainapp.assigned = ([], [], '')
+    assert testee.split_up_instruments(mainapp, samplenames) == ([], [], '')
+    assert capsys.readouterr().out == "called mainapp.list_items with args ('list_samples',)\n"
+
+    mainapp.list_items = mock_list_2
+    assert testee.split_up_instruments(mainapp, samplenames) == ([], [(1, 'aaa'), (2, 'bbb')], '')
+    assert capsys.readouterr().out == "called mainapp.list_items with args ('list_samples',)\n"
+
+    mainapp.assigned = (['aaa'], ['a'], 'a')
+    assert testee.split_up_instruments(mainapp, samplenames) == ([(1, 'a')],
+                                                                 [(1, 'aaa'), (2, 'bbb')], 'a')
+    assert capsys.readouterr().out == "called mainapp.list_items with args ('list_samples',)\n"
+
+    mainapp.assigned = (['ccc'], ['x'], 'x')
+    samplenames = ['aaa', 'bbb', 'ccc']
+    assert testee.split_up_instruments(mainapp, samplenames) == ([(3, 'x')],
+                                                                 [(1, 'aaa'), (2, 'bbb')], 'x')
+    assert capsys.readouterr().out == "called mainapp.list_items with args ('list_samples',)\n"
+
+
+def test_add_letter_if_drumsample():
+    """unittest for shared.add_letter_if_drumsample
+    """
+    assert testee.add_letter_if_drumsample(0, '', []) == (1, '', False)
+    assert testee.add_letter_if_drumsample(1, 'aaa', []) == (2, 'aaa', False)
+    assert testee.add_letter_if_drumsample(1, 'aaa', [(1, 'a')]) == (2, 'aaa', False)
+    assert testee.add_letter_if_drumsample(1, 'aaa', [(2, 'a')]) == (2, 'aaa (a)', True)
+
+
+def test_print_or_crop(capsys):
+    """unittest for shared.print_or_crop
+    """
+    _out = sys.stdout
+    assert testee.print_or_crop('called print', '', False, _out)
+    assert capsys.readouterr().out == "   called print\n"
+    assert testee.print_or_crop('called print', '', True, _out)
+    assert capsys.readouterr().out == "   called print\n"
+    assert testee.print_or_crop('x', 'x', False, _out)
+    assert capsys.readouterr().out == "   x\n"
+    assert not testee.print_or_crop('x', 'x', True, _out)
+    assert capsys.readouterr().out == ""
+    assert testee.print_or_crop('', 'x', False, _out)
+    assert capsys.readouterr().out == "   \n"
+    assert not testee.print_or_crop('', 'x', True, _out)
+    assert capsys.readouterr().out == ""

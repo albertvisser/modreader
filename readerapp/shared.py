@@ -128,3 +128,54 @@ def build_patt_list(seq, text, item_list):
         result.append(''.join(printable))
     result.append('')
     return result
+
+
+def split_up_instruments(mainapp, samplenames):
+    """split the sample list into instruments and drum instruments and return these
+    along with the sequence in which to print the drum instruments (from top to bottom)
+    """
+    samples, letters, printseq = mainapp.assigned
+    sample_list = mainapp.list_items(mainapp.list_samples)
+    drums = []
+    nondrums = []
+    # houdt geen rekening met volgorde van printseq dus moet later gecompenseerd worden?
+    # ja dat gebeurt in prepare_print_drums waar de drumpatterns in elkaar geknutseld wordden
+    # dat moet sowieso dus niet nodig om de volgorde hier al vast te leggen
+    for num, name in enumerate(samplenames):
+        if name in samples:
+            ix = samples.index(name)
+            drums.append((num + 1, letters[ix]))
+    # om de juiste volgorde aan te houden kan dit niet in de lus over samplenames
+    # (zoals in de oude versie van xmreader)
+    for name in sample_list:
+        ix = samplenames.index(name)
+        nondrums.append((ix + 1, name))
+    return drums, nondrums, printseq
+
+
+def add_letter_if_drumsample(sampseq, sample, drums):
+    """correct the sample number and in case of a drumsample add the assigned letteri(s) to the name
+    return these witn an indication that it is a drumsample or not
+    """
+    is_druminst = False
+    sample_name = sample
+    sample_number = sampseq + 1     # start met 1 ipv 0
+    if drums:
+        for sampnum, sampstr in drums:
+            if sampnum == sample_number:
+                sample_name = f'{sample} ({sampstr})'
+                is_druminst = True
+    # print(f'in add_letter_if_drumsample: {sample_number=}, {sample_name=}, {sample_string=}')
+    return sample_number, sample_name, is_druminst
+
+
+def print_or_crop(line, empty, crop, _out):
+    """print a line; if requested empty lines are reduced to a short version
+    """
+    printed = False
+    if crop and (line == empty or not line):
+        pass
+    else:
+        print('  ', line, file=_out)
+        printed = True
+    return printed
