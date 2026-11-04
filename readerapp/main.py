@@ -489,10 +489,12 @@ class Reader:
         # self.gui.set_waiting_cursor()
         pathlib.Path(self.newdir).mkdir(exist_ok=True, parents=True)
         self.dts = datetime.datetime.today().strftime('%Y%m%d%H%M%S')
-
-        self.loaded.short_format = not self.gui.get_checkbox_value(self.check_align)
-        self.loaded.show_continual = self.gui.get_checkbox_value(self.check_full)
-        unlettered = self.loaded.process(self)
-        if unlettered:
-            self.gui.show_message(self.title, '\n'.join(unlettered))
+        options = {'short_format': not self.gui.get_checkbox_value(self.check_align),
+                   'continuous': self.gui.get_checkbox_value(self.check_full),
+                   'max_events': self.gui.get_spinbox_value(self.max_events),
+                   'crop_empty': self.gui.get_checkbox_value(self.check_nonempty),
+                   'single_file': self.gui.get_checkbox_value(self.check_allinone)}
+        errors = self.loaded.process(self, options)
+        if errors:
+            self.gui.show_message(self.title, '\n'.join(errors))
         # self.gui.unset_waiting_cursor()
