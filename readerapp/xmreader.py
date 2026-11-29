@@ -4,13 +4,7 @@ import sys
 import struct
 import collections
 import contextlib
-import logging
 from readerapp import shared
-
-
-def log(inp):
-    "local definition to allow for picking up module name in message format"
-    logging.info(inp)
 
 
 class ExtModule:
@@ -105,7 +99,6 @@ class ExtModule:
         for pattnum in range(pattern_count):
             _xm.seek(pattstart)        # position at start of pattern header
             pattsize, _, rows, data_size = struct.unpack('<LBHH', _xm.read(9))
-            # log(f'pattern {pattnum} at {hex(pattstart)}; {pattsize=} {rows=} {data_size=}')
             orig_pattstart = pattstart
             pattstart += pattsize
             raw_pattern_map[pattstart] = pattnum

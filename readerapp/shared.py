@@ -3,16 +3,6 @@
 ## import os.path
 import pathlib
 import configparser
-import logging
-
-logging.basicConfig(filename='/tmp/modreader.log', level=logging.DEBUG,
-                    format='%(asctime)s %(module)s %(message)s')
-
-
-def log(inp):
-    "local definition to allow for picking up module name in message format"
-    logging.info(inp)
-
 
 options = configparser.ConfigParser()
 options.optionxform = lambda x: x
@@ -49,31 +39,6 @@ def eventsep(is_drumtrack, short_format):
     if is_drumtrack and not short_format:
         return sep_long
     return sep[is_drumtrack]
-
-
-def get_note_name(inp):
-    """translate note number to note name
-    """
-    octave, noteval = divmod(inp, octave_length)
-    return notenames[noteval].ljust(2) + str(octave)
-
-
-def getnotenum(x):
-    """translate note name to note number
-    """
-    octave = octave_length * int(x[2])
-    seq = notenames.index(x[:2].strip())
-    return octave + seq
-
-
-def get_inst_name(inp):
-    """translate note number to drum instrument name
-    assumes standard drumkit mapping
-    """
-    try:
-        return gm_drums[inp][0]
-    except IndexError:
-        return ' '
 
 
 def build_header(filetype, filename, text=''):
@@ -167,6 +132,64 @@ def add_letter_if_drumsample(sampseq, sample, drums):
                 is_druminst = True
     # print(f'in add_letter_if_drumsample: {sample_number=}, {sample_name=}, {sample_string=}')
     return sample_number, sample_name, is_druminst
+
+
+# def analyze_pitch_rpp(pitch, is_drumtrack):
+#     """try to get a printable version of pitch
+#     """
+#     if is_drumtrack:
+#         notestr = shared.get_inst_name(key + shared.note2drums)
+#         if notestr == '?':
+#             name = shared.gm_drums[key + shared.note2drums][1]
+#             unlettered.add(f'no letter yet for `{name}`')
+#         else:
+#             key = shared.standard_printseq.index(notestr)
+#     else:
+#         notestr = shared.get_note_name(key)     # (was - 12)
+
+
+def analyze_pitch(pitch, is_drumtrack):
+    """try to get a printable version of pitch
+    """
+    notestr = key = message = ''
+    if is_drumtrack:
+        notestr = get_inst_name(pitch + note2drums)
+        if notestr == '?':
+            message = f'no letter found for `{gm_drums[pitch + note2drums][1]}`'
+        else:
+            try:
+                key = standard_printseq.index(notestr)
+            except ValueError:
+                message = f'{notestr} not in standard printseq {standard_printseq}'
+    else:
+        notestr = get_note_name(pitch)
+        key = pitch
+    return notestr, key, message
+
+
+def get_note_name(inp):
+    """translate note number to note name
+    """
+    octave, noteval = divmod(inp, octave_length)
+    return notenames[noteval].ljust(2) + str(octave)
+
+
+def getnotenum(x):
+    """translate note name to note number
+    """
+    octave = octave_length * int(x[2])
+    seq = notenames.index(x[:2].strip())
+    return octave + seq
+
+
+def get_inst_name(inp):
+    """translate note number to drum instrument name
+    assumes standard drumkit mapping
+    """
+    try:
+        return gm_drums[inp][0]
+    except IndexError:
+        return ' '
 
 
 def print_or_crop(line, empty, crop, _out):

@@ -5,12 +5,6 @@ import types
 import pytest
 from readerapp import medreader as testee
 
-def _test_log(monkeypatch, capsys):
-    """unittest for medreader.log
-    """
-    assert testee.log(inp) == "expected_result"
-    assert capsys.readouterr().out == ("")
-
 
 class TestMedModule:
     """unittests for medreader.MedModule
@@ -314,7 +308,7 @@ class TestMedModule:
                 print('called ReaderApp.get_drums_filename')
                 return str(tmp_path / 'drumsfile')
             def get_instrument_filename(self, name):
-                print('called ReaderApp.get_instrument_filename')
+                print(f"called ReaderApp.get_instrument_filename with arg '{name}'")
                 return str(tmp_path / f'{name}file')
         def mock_split(*args, **kwargs):
             print('called shared.split_up_instruments with args', *args)
@@ -380,11 +374,11 @@ class TestMedModule:
                 "called ReaderApp.get_general_filename\n"
                 "called MedModule.print_general_data with args (['instruments'], True,"
                 f" <_io.TextIOWrapper name='{tmp_path}/genfile' mode='w' encoding='UTF-8'>) {{}}\n"
-                "called ReaderApp.get_instrument_filename\n"
+                "called ReaderApp.get_instrument_filename with arg 'aaa'\n"
                 "called MedModule.print_instrument_full with args"
                 " ('aaa', {'continuous': True, 'single_file': False},"
                 f" <_io.TextIOWrapper name='{tmp_path}/aaafile' mode='w' encoding='UTF-8'>)\n"
-                "called ReaderApp.get_instrument_filename\n"
+                "called ReaderApp.get_instrument_filename with arg 'bbb'\n"
                 "called MedModule.print_instrument_full with args"
                 " ('bbb', {'continuous': True, 'single_file': False},"
                 f" <_io.TextIOWrapper name='{tmp_path}/bbbfile' mode='w' encoding='UTF-8'>)\n")
@@ -406,11 +400,11 @@ class TestMedModule:
                 "called MedModule.print_drums_full with args"
                 " ('xyz', {'continuous': True, 'single_file': False},"
                 f" <_io.TextIOWrapper name='{tmp_path}/drumsfile' mode='w' encoding='UTF-8'>)\n"
-                "called ReaderApp.get_instrument_filename\n"
+                "called ReaderApp.get_instrument_filename with arg 'aaa'\n"
                 "called MedModule.print_instrument_full with args"
                 " ('aaa', {'continuous': True, 'single_file': False},"
                 f" <_io.TextIOWrapper name='{tmp_path}/aaafile' mode='w' encoding='UTF-8'>)\n"
-                "called ReaderApp.get_instrument_filename\n"
+                "called ReaderApp.get_instrument_filename with arg 'bbb'\n"
                 "called MedModule.print_instrument_full with args"
                 " ('bbb', {'continuous': True, 'single_file': False},"
                 f" <_io.TextIOWrapper name='{tmp_path}/bbbfile' mode='w' encoding='UTF-8'>)\n")
@@ -428,10 +422,10 @@ class TestMedModule:
                 "called ReaderApp.get_drums_filename\n"
                 "called MedModule.print_drums with args ('xyz',"
                 f" <_io.TextIOWrapper name='{tmp_path}/drumsfile' mode='w' encoding='UTF-8'>)\n"
-                "called ReaderApp.get_instrument_filename\n"
+                "called ReaderApp.get_instrument_filename with arg 'aaa'\n"
                 "called MedModule.print_instrument with args"
                 f" (1, <_io.TextIOWrapper name='{tmp_path}/aaafile' mode='w' encoding='UTF-8'>)\n"
-                "called ReaderApp.get_instrument_filename\n"
+                "called ReaderApp.get_instrument_filename with arg 'bbb'\n"
                 "called MedModule.print_instrument with args"
                 f" (2, <_io.TextIOWrapper name='{tmp_path}/bbbfile' mode='w' encoding='UTF-8'>)\n")
 
@@ -753,10 +747,10 @@ class TestMedModule:
         """unittest for MedModule.print_drums_full
         """
         def mock_print(*args):
-            print('called print_or_crop with args', args)
+            print('called shared.print_or_crop with args', args)
             return True
         def mock_print_2(*args):
-            print('called print_or_crop with args', args)
+            print('called shared.print_or_crop with args', args)
             return False
         monkeypatch.setattr(testee.shared, 'print_or_crop', mock_print)
         outfile = tmp_path / 'outfile'
@@ -783,23 +777,23 @@ class TestMedModule:
         #     testobj.print_drums_full(printseq, opts, _out=out)
         # assert outfile.read_text() == ".\n\n.\n\n"
         # assert capsys.readouterr().out == (
-        #         "called print_or_crop with args ('', '........', True)\n"
-        #         "called print_or_crop with args ('', '........', True)\n"
-        #         "called print_or_crop with args ('', '.', True)\n"
-        #         "called print_or_crop with args ('', '.', True)\n")
+        #         "called shared.print_or_crop with args ('', '........', True)\n"
+        #         "called shared.print_or_crop with args ('', '........', True)\n"
+        #         "called shared.print_or_crop with args ('', '.', True)\n"
+        #         "called shared.print_or_crop with args ('', '.', True)\n")
         testobj.all_drum_tracks = {'x': ['x', ' ', 'x', 'x', ' ', 'x', ' ', 'x', ' '],
                                    'y': [' ', 'y', ' ', 'y', ' ', 'y', ' ', 'y', 'y']}
         with outfile.open('w') as out:
             testobj.print_drums_full(printseq, opts, _out=out)
         assert outfile.read_text() == "\n\n"
         assert capsys.readouterr().out == (
-                "called print_or_crop with args ('x xx x x', '........', False,"
+                "called shared.print_or_crop with args ('x xx x x', '........', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args (' y y y y', '........', False,"
+                "called shared.print_or_crop with args (' y y y y', '........', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args (' ', '.', False,"
+                "called shared.print_or_crop with args (' ', '.', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('y', '.', False,"
+                "called shared.print_or_crop with args ('y', '.', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
                 )
         opts = {'max_events': 4, 'short_format': False, 'crop_empty': True}
@@ -807,44 +801,44 @@ class TestMedModule:
             testobj.print_drums_full(printseq, opts, _out=out)
         assert outfile.read_text() == "\n\n\n"
         assert capsys.readouterr().out == (
-                "called print_or_crop with args ('x       x   x', '.   .   .   .', True,"
+                "called shared.print_or_crop with args ('x       x   x', '.   .   .   .', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('    y       y', '.   .   .   .', True,"
+                "called shared.print_or_crop with args ('    y       y', '.   .   .   .', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('    x       x', '.   .   .   .', True,"
+                "called shared.print_or_crop with args ('    x       x', '.   .   .   .', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('    y       y', '.   .   .   .', True,"
+                "called shared.print_or_crop with args ('    y       y', '.   .   .   .', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args (' ', '.', True,"
+                "called shared.print_or_crop with args (' ', '.', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('y', '.', True,"
+                "called shared.print_or_crop with args ('y', '.', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n")
         monkeypatch.setattr(testee.shared, 'print_or_crop', mock_print_2)
         with outfile.open('w') as out:
             testobj.print_drums_full(printseq, opts, _out=out)
         assert outfile.read_text() == ".\n\n.\n\n.\n\n"
         assert capsys.readouterr().out == (
-                "called print_or_crop with args ('x       x   x', '.   .   .   .', True,"
+                "called shared.print_or_crop with args ('x       x   x', '.   .   .   .', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('    y       y', '.   .   .   .', True,"
+                "called shared.print_or_crop with args ('    y       y', '.   .   .   .', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('    x       x', '.   .   .   .', True,"
+                "called shared.print_or_crop with args ('    x       x', '.   .   .   .', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('    y       y', '.   .   .   .', True,"
+                "called shared.print_or_crop with args ('    y       y', '.   .   .   .', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args (' ', '.', True,"
+                "called shared.print_or_crop with args (' ', '.', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('y', '.', True,"
+                "called shared.print_or_crop with args ('y', '.', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n")
 
     def test_print_instrument_full(self, monkeypatch, capsys, tmp_path):
         """unittest for MedModule.print_instrument_full
         """
         def mock_print(*args):
-            print('called print_or_crop with args', args)
+            print('called shared.print_or_crop with args', args)
             return True
         def mock_print_2(*args):
-            print('called print_or_crop with args', args)
+            print('called shared.print_or_crop with args', args)
             return False
         monkeypatch.setattr(testee.shared, 'print_or_crop', mock_print)
         outfile = tmp_path / 'outfile'
@@ -883,89 +877,89 @@ class TestMedModule:
             testobj.print_instrument_full(sample, opts, _out=out)
         assert outfile.read_text() == "\n\n\n\n"
         assert capsys.readouterr().out == (
-                "called print_or_crop with args ('... ... ... D#4', '... ... ... ...', False,"
+                "called shared.print_or_crop with args ('... ... ... D#4', '... ... ... ...', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('B 3 ... B 3 ...', '... ... ... ...', False,"
+                "called shared.print_or_crop with args ('B 3 ... B 3 ...', '... ... ... ...', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('... D#4 ... D#4', '... ... ... ...', False,"
+                "called shared.print_or_crop with args ('... D#4 ... D#4', '... ... ... ...', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('... ... ... ...', '... ... ... ...', False,"
+                "called shared.print_or_crop with args ('... ... ... ...', '... ... ... ...', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('... ... ... ...', '... ... ... ...', False,"
+                "called shared.print_or_crop with args ('... ... ... ...', '... ... ... ...', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('... ... ... ...', '... ... ... ...', False,"
+                "called shared.print_or_crop with args ('... ... ... ...', '... ... ... ...', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('... ... ... ...', '... ... ... ...', False,"
+                "called shared.print_or_crop with args ('... ... ... ...', '... ... ... ...', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('B 3 B 3 B 3 B 3', '... ... ... ...', False,"
+                "called shared.print_or_crop with args ('B 3 B 3 B 3 B 3', '... ... ... ...', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n")
         opts = {'max_events': 3, 'crop_empty': True}
         with outfile.open('w') as out:
             testobj.print_instrument_full(sample, opts, _out=out)
         assert outfile.read_text() == "\n\n\n\n\n\n"
         assert capsys.readouterr().out == (
-                "called print_or_crop with args ('... ... ...', '... ... ...', True,"
+                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('B 3 ... B 3', '... ... ...', True,"
+                "called shared.print_or_crop with args ('B 3 ... B 3', '... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('D#4 ... D#4', '... ... ...', True,"
+                "called shared.print_or_crop with args ('D#4 ... D#4', '... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('... ... ...', '... ... ...', True,"
+                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('... D#4 ...', '... ... ...', True,"
+                "called shared.print_or_crop with args ('... D#4 ...', '... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('... ... ...', '... ... ...', True,"
+                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('... ... ...', '... ... ...', True,"
+                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('... ... ...', '... ... ...', True,"
+                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('... ... ...', '... ... ...', True,"
+                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('B 3 B 3 B 3', '... ... ...', True,"
+                "called shared.print_or_crop with args ('B 3 B 3 B 3', '... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('...', '...', True,"
+                "called shared.print_or_crop with args ('...', '...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('B 3', '...', True,"
+                "called shared.print_or_crop with args ('B 3', '...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n")
         monkeypatch.setattr(testee.shared, 'print_or_crop', mock_print_2)
         with outfile.open('w') as out:
             testobj.print_instrument_full(sample, opts, _out=out)
         assert outfile.read_text() == "...\n\n...\n\n...\n\n...\n\n...\n\n...\n\n"
         assert capsys.readouterr().out == (
-                "called print_or_crop with args ('... ... ...', '... ... ...', True,"
+                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('B 3 ... B 3', '... ... ...', True,"
+                "called shared.print_or_crop with args ('B 3 ... B 3', '... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('D#4 ... D#4', '... ... ...', True,"
+                "called shared.print_or_crop with args ('D#4 ... D#4', '... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('... ... ...', '... ... ...', True,"
+                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('... D#4 ...', '... ... ...', True,"
+                "called shared.print_or_crop with args ('... D#4 ...', '... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('... ... ...', '... ... ...', True,"
+                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('... ... ...', '... ... ...', True,"
+                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('... ... ...', '... ... ...', True,"
+                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('... ... ...', '... ... ...', True,"
+                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('B 3 B 3 B 3', '... ... ...', True,"
+                "called shared.print_or_crop with args ('B 3 B 3 B 3', '... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('...', '...', True,"
+                "called shared.print_or_crop with args ('...', '...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('B 3', '...', True,"
+                "called shared.print_or_crop with args ('B 3', '...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n")
 
     def test_print_all_instruments_full(self, monkeypatch, capsys, tmp_path):
         """unittest for MedModule.print_all_instruments_full
         """
         def mock_print(*args):
-            print('called print_or_crop with args', args)
+            print('called shared.print_or_crop with args', args)
             return True
         def mock_print_2(*args):
-            print('called print_or_crop with args', args)
+            print('called shared.print_or_crop with args', args)
             return False
         monkeypatch.setattr(testee.shared, 'print_or_crop', mock_print)
         outfile = tmp_path / 'outfile'
@@ -995,17 +989,17 @@ class TestMedModule:
                                        "xxx:\n   ...\n\nyyy:\n   ...\n\ndrums:\n\n\n"
                                        "xxx:\n   ...\n\nyyy:\n   ...\n\ndrums:\n\n\n")
         assert capsys.readouterr().out == (
-                "called print_or_crop with args ('', '....', False,"
+                "called shared.print_or_crop with args ('', '....', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('', '....', False,"
+                "called shared.print_or_crop with args ('', '....', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('', '....', False,"
+                "called shared.print_or_crop with args ('', '....', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('', '....', False,"
+                "called shared.print_or_crop with args ('', '....', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('', '.', False,"
+                "called shared.print_or_crop with args ('', '.', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('', '.', False,"
+                "called shared.print_or_crop with args ('', '.', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n")
 
         testobj.all_drum_tracks = {'x': ['x', ' ', 'x', 'x', ' ', 'x', ' ', 'x', ' '],
@@ -1022,41 +1016,41 @@ class TestMedModule:
                                        "xxx:\n\nyyy:\n\ndrums:\n\n\n"
                                        "xxx:\n\nyyy:\n\ndrums:\n\n\n")
         assert capsys.readouterr().out == (
-                "called print_or_crop with args ('... ... ... D#4', '... ... ... ...', False,"
+                "called shared.print_or_crop with args ('... ... ... D#4', '... ... ... ...', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('B 3 ... B 3 ...', '... ... ... ...', False,"
+                "called shared.print_or_crop with args ('B 3 ... B 3 ...', '... ... ... ...', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('... D#4 ... ...', '... ... ... ...', False,"
+                "called shared.print_or_crop with args ('... D#4 ... ...', '... ... ... ...', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('B 3 B 3 ... B 3', '... ... ... ...', False,"
+                "called shared.print_or_crop with args ('B 3 B 3 ... B 3', '... ... ... ...', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('x xx', '....', False,"
+                "called shared.print_or_crop with args ('x xx', '....', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args (' y y', '....', False,"
+                "called shared.print_or_crop with args (' y y', '....', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('... D#4 ... D#4', '... ... ... ...', False,"
+                "called shared.print_or_crop with args ('... D#4 ... D#4', '... ... ... ...', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('... ... B 3 B 3', '... ... ... ...', False,"
+                "called shared.print_or_crop with args ('... ... B 3 B 3', '... ... ... ...', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('... ... D#4 ...', '... ... ... ...', False,"
+                "called shared.print_or_crop with args ('... ... D#4 ...', '... ... ... ...', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('B 3 ...... ... ...', '... ... ... ...', False,"
+                "called shared.print_or_crop with args ('B 3 ...... ... ...', '... ... ... ...', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args (' x x', '....', False,"
+                "called shared.print_or_crop with args (' x x', '....', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args (' y y', '....', False,"
+                "called shared.print_or_crop with args (' y y', '....', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('...', '...', False,"
+                "called shared.print_or_crop with args ('...', '...', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('B 3', '...', False,"
+                "called shared.print_or_crop with args ('B 3', '...', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('D#4', '...', False,"
+                "called shared.print_or_crop with args ('D#4', '...', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('', '...', False,"
+                "called shared.print_or_crop with args ('', '...', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args (' ', '.', False,"
+                "called shared.print_or_crop with args (' ', '.', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('y', '.', False,"
+                "called shared.print_or_crop with args ('y', '.', False,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n")
 
         opts['short_format'] = False
@@ -1067,41 +1061,41 @@ class TestMedModule:
                                        "xxx:\n\nyyy:\n\ndrums:\n\n\n"
                                        "xxx:\n\nyyy:\n\ndrums:\n\n\n")
         assert capsys.readouterr().out == (
-                "called print_or_crop with args ('... ... ... D#4', '... ... ... ...', True,"
+                "called shared.print_or_crop with args ('... ... ... D#4', '... ... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('B 3 ... B 3 ...', '... ... ... ...', True,"
+                "called shared.print_or_crop with args ('B 3 ... B 3 ...', '... ... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('... D#4 ... ...', '... ... ... ...', True,"
+                "called shared.print_or_crop with args ('... D#4 ... ...', '... ... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('B 3 B 3 ... B 3', '... ... ... ...', True,"
+                "called shared.print_or_crop with args ('B 3 B 3 ... B 3', '... ... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('x       x   x', '.   .   .   .', True,"
+                "called shared.print_or_crop with args ('x       x   x', '.   .   .   .', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('    y       y', '.   .   .   .', True,"
+                "called shared.print_or_crop with args ('    y       y', '.   .   .   .', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('... D#4 ... D#4', '... ... ... ...', True,"
+                "called shared.print_or_crop with args ('... D#4 ... D#4', '... ... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('... ... B 3 B 3', '... ... ... ...', True,"
+                "called shared.print_or_crop with args ('... ... B 3 B 3', '... ... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('... ... D#4 ...', '... ... ... ...', True,"
+                "called shared.print_or_crop with args ('... ... D#4 ...', '... ... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('B 3 ...... ... ...', '... ... ... ...', True,"
+                "called shared.print_or_crop with args ('B 3 ...... ... ...', '... ... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('    x       x', '.   .   .   .', True,"
+                "called shared.print_or_crop with args ('    x       x', '.   .   .   .', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('    y       y', '.   .   .   .', True,"
+                "called shared.print_or_crop with args ('    y       y', '.   .   .   .', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('...', '...', True,"
+                "called shared.print_or_crop with args ('...', '...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('B 3', '...', True,"
+                "called shared.print_or_crop with args ('B 3', '...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('D#4', '...', True,"
+                "called shared.print_or_crop with args ('D#4', '...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('', '...', True,"
+                "called shared.print_or_crop with args ('', '...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args (' ', '.', True,"
+                "called shared.print_or_crop with args (' ', '.', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('y', '.', True,"
+                "called shared.print_or_crop with args ('y', '.', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n")
 
         monkeypatch.setattr(testee.shared, 'print_or_crop', mock_print_2)
@@ -1111,41 +1105,41 @@ class TestMedModule:
                                        "xxx:\n   ...\n\nyyy:\n   ...\n\ndrums:\n   .\n\n\n"
                                        "xxx:\n   ...\n\nyyy:\n   ...\n\ndrums:\n   .\n\n\n")
         assert capsys.readouterr().out == (
-                "called print_or_crop with args ('... ... ... D#4', '... ... ... ...', True,"
+                "called shared.print_or_crop with args ('... ... ... D#4', '... ... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('B 3 ... B 3 ...', '... ... ... ...', True,"
+                "called shared.print_or_crop with args ('B 3 ... B 3 ...', '... ... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('... D#4 ... ...', '... ... ... ...', True,"
+                "called shared.print_or_crop with args ('... D#4 ... ...', '... ... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('B 3 B 3 ... B 3', '... ... ... ...', True,"
+                "called shared.print_or_crop with args ('B 3 B 3 ... B 3', '... ... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('x       x   x', '.   .   .   .', True,"
+                "called shared.print_or_crop with args ('x       x   x', '.   .   .   .', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('    y       y', '.   .   .   .', True,"
+                "called shared.print_or_crop with args ('    y       y', '.   .   .   .', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('... D#4 ... D#4', '... ... ... ...', True,"
+                "called shared.print_or_crop with args ('... D#4 ... D#4', '... ... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('... ... B 3 B 3', '... ... ... ...', True,"
+                "called shared.print_or_crop with args ('... ... B 3 B 3', '... ... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('... ... D#4 ...', '... ... ... ...', True,"
+                "called shared.print_or_crop with args ('... ... D#4 ...', '... ... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('B 3 ...... ... ...', '... ... ... ...', True,"
+                "called shared.print_or_crop with args ('B 3 ...... ... ...', '... ... ... ...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('    x       x', '.   .   .   .', True,"
+                "called shared.print_or_crop with args ('    x       x', '.   .   .   .', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('    y       y', '.   .   .   .', True,"
+                "called shared.print_or_crop with args ('    y       y', '.   .   .   .', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('...', '...', True,"
+                "called shared.print_or_crop with args ('...', '...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('B 3', '...', True,"
+                "called shared.print_or_crop with args ('B 3', '...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('D#4', '...', True,"
+                "called shared.print_or_crop with args ('D#4', '...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('', '...', True,"
+                "called shared.print_or_crop with args ('', '...', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args (' ', '.', True,"
+                "called shared.print_or_crop with args (' ', '.', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called print_or_crop with args ('y', '.', True,"
+                "called shared.print_or_crop with args ('y', '.', True,"
                 f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n")
 
 

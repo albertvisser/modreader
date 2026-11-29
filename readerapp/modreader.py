@@ -3,13 +3,7 @@
 """
 import sys
 import collections
-import logging
 from readerapp import shared
-
-
-def log(inp):
-    "local definition to allow for picking up module name in message format"
-    logging.info(inp)
 
 
 # de noten kloppen, maar de octaven worden in MilkyTracker 2 hoger weergegeven
@@ -94,16 +88,11 @@ class ModFile:
         data = collections.defaultdict(lambda: collections.defaultdict(list))
         lentab = []
         for pattnum, pattern in track_data.items():
-            ## log('pattern: {}'.format(pattnum))
             sample_list = set()
             last_event = False
             for ix, track in enumerate(pattern):
-                ## log('  event {}'.format(ix))
                 for event in track:
-                    ## log('   track {}'.format(track.index(event)))
                     samp, note, effect, _ = get_notedata(event)
-                    ## if samp or note or effect:
-                        ## log('    notedata: {} {} {}'.format(samp, note, effect))
                     if note:
                         data[samp][pattnum].append((ix, note))
                         sample_list.add(samp)
@@ -197,8 +186,6 @@ class ModFile:
             self.print_general_data(instruments, options['continuous'], out)
         if options['single_file']:
             druminst = [(x, y) for x, y in drums if len(y) == 1]
-            log(f'calling print_all_instruments_full with args {nondrums} {druminst} {printseq} '
-                '{options} {self.get_general_filename()}')
             with open(mainapp.get_general_filename(), 'a') as out:
                 # self.print_all_instruments_full(nondrums, druminst, printseq, options, out)
                 self.print_all_instruments_full(nondrums, printseq, options, out)

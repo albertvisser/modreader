@@ -3,13 +3,7 @@
 import sys
 import struct
 import collections
-import logging
 from readerapp import shared
-
-
-def log(inp):
-    "local definition to allow for picking up module name in message format"
-    logging.info(inp)
 
 
 class MedModule:
