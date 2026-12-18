@@ -122,6 +122,7 @@ class TestMMPFile:
         def mock_run(*args, **kwargs):
             print('called subprocess.run with args', args, kwargs)
         class MockET:
+            "stub"
             def __init__(self, *args, **kwargs):
                 print('called et.ElementTree with args', args, kwargs)
             def getroot(self):
@@ -154,6 +155,7 @@ class TestMMPFile:
         """unittest for MMPFile.get_track_data
         """
         class Element:
+            "stub"
             def __init__(self, number):
                 self.data = {'name': f'name{number}'}
             def get(self, arg):
@@ -222,6 +224,7 @@ class TestMMPFile:
         """unittest for MMPFile.get_bbtrack_data
         """
         class Element:
+            "stub"
             def __init__(self, number):
                 self.data = {'name': f'name{number}'}
             def get(self, arg):
@@ -269,11 +272,9 @@ class TestMMPFile:
         """
         testobj = self.setup_testobj(monkeypatch, capsys)
         bbtrackdata = {}
-        bbtracklen = {}
         assert testobj._bbtracks_to_patterns(bbtrackdata) == {}
         assert capsys.readouterr().out == ""
         bbtrackdata = {0: 'pattdata', 1: 'pattdata2'}
-        bbtracklen = {0: [1, 2, 4, 2], 1: [2, 1, 2, 1]}
         assert testobj._bbtracks_to_patterns(bbtrackdata) == {0: ('pattdata',), 1: ('pattdata2',)}
         assert capsys.readouterr().out == ""
 
@@ -293,6 +294,7 @@ class TestMMPFile:
         """unittest for MMPFile.get_bbpatternstarts
         """
         class Element:
+            "stub"
             def __init__(self, number):
                 self._number = number
                 self.data = {'pos': number, 'len': 4}
@@ -334,6 +336,7 @@ class TestMMPFile:
         """unittest for MMPFile._read_track
         """
         class Element:
+            "stub"
             def __init__(self, number):
                 self._number = number
             def get(self, arg, default=0):
@@ -394,8 +397,6 @@ class TestMMPFile:
                                            "called element.get with arg key\n"
                                            "called element.get with arg pos\n"
                                            "called element.get with arg len\n")
-        # 187-188
-        # 197->203 pattern opknippen
 
     def test_process(self, monkeypatch, capsys, tmp_path):
         """unittest for MMPFile.process
@@ -420,34 +421,42 @@ class TestMMPFile:
             def get_instrument_filename(self, name):
                 print(f"called ReaderApp.get_instrument_filename with arg '{name}'")
                 return str(tmp_path / f'{name}file')
-        def mock_print_prep_inst(*args):
-            print('called RppFile.prepare_print_instruments with args', args)
-        def mock_print_prep_bb(*args):
-            print('called RppFile.prepare_print_beat_bassline with args', args)
+        def mock_prep_inst(*args):
+            print('called MMPFile.prepare_print_instruments with args', args)
+        def mock_prep_bb(*args):
+            print('called MMPFile.prepare_print_beat_bassline with args', args)
         def mock_print_gen(*args, **kwargs):
-            print('called RppFile.print_general_data with args', args, kwargs)
+            print('called MMPFile.print_general_data with args', args, kwargs)
+            return ['gen', 'data']
         def mock_print_inst(*args, **kwargs):
-            print('called RppFile.print_instrument with args', args, kwargs)
+            print('called MMPFile.print_instrument with args', args, kwargs)
+            return ['inst', 'data']
         def mock_print_drums(*args, **kwargs):
-            print('called RppFile.print_drums with args', args, kwargs)
+            print('called MMPFile.print_drums with args', args, kwargs)
+            return ['drums', 'data']
         def mock_print_bb(*args, **kwargs):
-            print('called RppFile.print_beat_bassline with args', args, kwargs)
+            print('called MMPFile.print_beat_bassline with args', args, kwargs)
+            return ['bb', 'data']
         def mock_print_drumtrack(*args, **kwargs):
-            print('called RppFile.print_drumtrack with args', args, kwargs)
-            return ['xxx']
+            print('called MMPFile.print_drumtrack with args', args, kwargs)
+            return (['inst', 'data'], ['xxx'])
         def mock_print_inst_full(*args, **kwargs):
-            print('called RppFile.print_instrument_full with args', args, kwargs)
+            print('called MMPFile.print_instrument_full with args', args, kwargs)
+            return ['inst', 'full']
         def mock_print_drumtrack_full(*args, **kwargs):
-            print('called RppFile.print_drumtrack_full with args', args, kwargs)
+            print('called MMPFile.print_drumtrack_full with args', args, kwargs)
+            return ['drums', 'full']
         def mock_print_bb_full(*args, **kwargs):
-            print('called RppFile.print_bb_full with args', args, kwargs)
+            print('called MMPFile.print_bb_full with args', args, kwargs)
+            return ['bb', 'full']
         def mock_print_all_full(*args, **kwargs):
-            print('called RppFile.print_all_instruments_full with args', args, kwargs)
+            print('called MMPFile.print_all_instruments_full with args', args, kwargs)
+            return ['all', 'full']
         testobj = self.setup_testobj(monkeypatch, capsys)
         # testobj.instruments = {1: 'aaa', 2: 'bbb', 3: 'Drums'}
         testobj.bbtracknames = []
-        testobj.prepare_print_instruments = mock_print_prep_inst
-        testobj.prepare_print_beat_bassline = mock_print_prep_bb
+        testobj.prepare_print_instruments = mock_prep_inst
+        testobj.prepare_print_beat_bassline = mock_prep_bb
         testobj.print_general_data = mock_print_gen
         testobj.print_instrument = mock_print_inst
         testobj.print_drums = mock_print_drums
@@ -458,184 +467,258 @@ class TestMMPFile:
         testobj.print_beat_bassline_full = mock_print_bb_full
         testobj.print_all_instruments_full = mock_print_all_full
         mainapp = MockApp()
-        options = {'continuous': False, 'single_file': True}
-        assert testobj.process(mainapp, options) == []
+        options = {'continuous': False, 'single_file': True, 'to_screen': False}
+        assert testobj.process(mainapp, options) == ([], [])
+        assert (tmp_path / 'genfile').read_text() == 'gen\ndata\nall\nfull\n'
         assert capsys.readouterr().out == (
-                "called RppFile.prepare_print_instruments with args ([],)\n"
+                "called MMPFile.prepare_print_instruments with args ([],)\n"
+                "called MMPFile.print_general_data with args ([], False) {}\n"
                 "called ReaderApp.get_general_filename\n"
-                "called RppFile.print_general_data with args ([], False,"
-                f" <_io.TextIOWrapper name='{tmp_path}/genfile' mode='w' encoding='UTF-8'>) {{}}\n"
-                "called ReaderApp.get_general_filename\n"
-                "called RppFile.print_all_instruments_full with args"
+                "called MMPFile.print_all_instruments_full with args"
                 # " (['aaa', 'bbb', 'Drums'], {'continuous': False, 'single_file': True},"
-                " (['aaa', 'bbb'], 'xyz', {'continuous': False, 'single_file': True},"
-                f" <_io.TextIOWrapper name='{tmp_path}/genfile' mode='a' encoding='UTF-8'>) {{}}\n")
-        options = {'continuous': True, 'single_file': False}
-        assert testobj.process(mainapp, options) == []
+                f" (['aaa', 'bbb'], 'xyz', {options}) {{}}\n"
+                "called ReaderApp.get_general_filename\n")
+        options['continuous'] = True
+        options['single_file'] = False
+        assert testobj.process(mainapp, options) == ([], [])
+        assert (tmp_path / 'genfile').read_text() == 'gen\ndata\n'
+        assert (tmp_path / 'aaafile').read_text() == 'inst\nfull\n'
+        assert (tmp_path / 'bbbfile').read_text() == 'inst\nfull\n'
         assert capsys.readouterr().out == (
-                "called RppFile.prepare_print_instruments with args ([],)\n"
+                "called MMPFile.prepare_print_instruments with args ([],)\n"
+                "called MMPFile.print_general_data with args ([], True) {}\n"
                 "called ReaderApp.get_general_filename\n"
-                "called RppFile.print_general_data with args ([], True,"
-                f" <_io.TextIOWrapper name='{tmp_path}/genfile' mode='w' encoding='UTF-8'>) {{}}\n"
+                "called MMPFile.print_drums with args"
+                " ([('xxx', 'x'), ('yyy', 'y'), ('xxx+yyy', 'xy'), ('zzz', 'z')], 'xyz') {}\n"
                 "called ReaderApp.get_drums_filename\n"
-                "called RppFile.print_drums with args"
-                " ([('xxx', 'x'), ('yyy', 'y'), ('xxx+yyy', 'xy'), ('zzz', 'z')], 'xyz',"
-                f" <_io.TextIOWrapper name='{tmp_path}/drumsfile' mode='w' encoding='UTF-8'>) {{}}\n"
+                f"called MMPFile.print_instrument_full with args ('aaa', {options}) {{}}\n"
                 "called ReaderApp.get_instrument_filename with arg 'aaa'\n"
-                "called RppFile.print_instrument_full with args"
-                " ('aaa', {'continuous': True, 'single_file': False})"
-                f" {{'_out': <_io.TextIOWrapper name='{tmp_path}/aaafile'"
-                " mode='w' encoding='UTF-8'>}\n"
-                "called ReaderApp.get_instrument_filename with arg 'bbb'\n"
-                "called RppFile.print_instrument_full with args"
-                " ('bbb', {'continuous': True, 'single_file': False})"
-                f" {{'_out': <_io.TextIOWrapper name='{tmp_path}/bbbfile'"
-                " mode='w' encoding='UTF-8'>}\n")
-                # "called ReaderApp.get_instrument_filename with arg 'Drums'\n"
-                # "called RppFile.print_instrument_full with args"
-                # " (3, {'continuous': True, 'single_file': False},"
-                # f" <_io.TextIOWrapper name='{tmp_path}/Drumsfile'"
-                # " mode='w' encoding='UTF-8'>)\n")
-        options = {'continuous': False, 'single_file': False}
-        assert testobj.process(mainapp, options) == []
+                f"called MMPFile.print_instrument_full with args ('bbb', {options}) {{}}\n"
+                "called ReaderApp.get_instrument_filename with arg 'bbb'\n")
+        options['continuous'] = False
+        assert testobj.process(mainapp, options) == ([], [])
+        assert (tmp_path / 'genfile').read_text() == 'gen\ndata\n'
+        assert (tmp_path / 'drumsfile').read_text() == 'drums\ndata\n'
+        assert (tmp_path / 'aaafile').read_text() == 'inst\ndata\n'
+        assert (tmp_path / 'bbbfile').read_text() == 'inst\ndata\n'
         assert capsys.readouterr().out == (
-                "called RppFile.prepare_print_instruments with args ([],)\n"
+                "called MMPFile.prepare_print_instruments with args ([],)\n"
+                "called MMPFile.print_general_data with args ([], False) {}\n"
                 "called ReaderApp.get_general_filename\n"
-                "called RppFile.print_general_data with args ([], False,"
-                f" <_io.TextIOWrapper name='{tmp_path}/genfile' mode='w' encoding='UTF-8'>) {{}}\n"
+                "called MMPFile.print_drums with args"
+                " ([('xxx', 'x'), ('yyy', 'y'), ('xxx+yyy', 'xy'), ('zzz', 'z')], 'xyz') {}\n"
                 "called ReaderApp.get_drums_filename\n"
-                "called RppFile.print_drums with args"
-                " ([('xxx', 'x'), ('yyy', 'y'), ('xxx+yyy', 'xy'), ('zzz', 'z')], 'xyz',"
-                f" <_io.TextIOWrapper name='{tmp_path}/drumsfile' mode='w' encoding='UTF-8'>) {{}}\n"
+                "called MMPFile.print_instrument with args ('aaa',) {}\n"
                 "called ReaderApp.get_instrument_filename with arg 'aaa'\n"
-                "called RppFile.print_instrument with args"
-                f" ('aaa', <_io.TextIOWrapper name='{tmp_path}/aaafile'"
-                " mode='w' encoding='UTF-8'>) {}\n"
-                "called ReaderApp.get_instrument_filename with arg 'bbb'\n"
-                "called RppFile.print_instrument with args"
-                f" ('bbb', <_io.TextIOWrapper name='{tmp_path}/bbbfile'"
-                " mode='w' encoding='UTF-8'>) {}\n")
-                # "called ReaderApp.get_instrument_filename with arg 'Drums'\n"
-                # "called RppFile.print_instrument with args"
-                # f" (3, <_io.TextIOWrapper name='{tmp_path}/Drumsfile'"
-                # " mode='w' encoding='UTF-8'>)\n")
+                "called MMPFile.print_instrument with args ('bbb',) {}\n"
+                "called ReaderApp.get_instrument_filename with arg 'bbb'\n")
         mainapp.assigned = (['xxx', 'yyy'], ['x', 'y'], 'xy')
         testobj.bbtracknames = ['xxx', 'yyy']
-        options = {'continuous': False, 'single_file': True}
-        assert testobj.process(mainapp, options) == []
+        options['single_file'] = True
+        assert testobj.process(mainapp, options) == ([], [])
+        assert (tmp_path / 'genfile').read_text() == 'gen\ndata\nall\nfull\n'
         assert capsys.readouterr().out == (
-                "called RppFile.prepare_print_instruments with args ([],)\n"
-                "called RppFile.prepare_print_beat_bassline with args"
+                "called MMPFile.prepare_print_instruments with args ([],)\n"
+                "called MMPFile.prepare_print_beat_bassline with args"
                 " ([('xxx', 'x'), ('yyy', 'y')], 'xy')\n"
+                "called MMPFile.print_general_data with args ([], False) {}\n"
                 "called ReaderApp.get_general_filename\n"
-                "called RppFile.print_general_data with args ([], False,"
-                f" <_io.TextIOWrapper name='{tmp_path}/genfile' mode='w' encoding='UTF-8'>) {{}}\n"
-                "called ReaderApp.get_general_filename\n"
-                "called RppFile.print_all_instruments_full with args"
-                # " (['aaa', 'bbb', 'Drums'], {'continuous': False, 'single_file': True},"
-                " (['aaa', 'bbb'], 'xy', {'continuous': False, 'single_file': True},"
-                f" <_io.TextIOWrapper name='{tmp_path}/genfile' mode='a' encoding='UTF-8'>) {{}}\n")
-        options = {'continuous': True, 'single_file': False}
-        assert testobj.process(mainapp, options) == []
+                "called MMPFile.print_all_instruments_full with args"
+                f" (['aaa', 'bbb'], 'xy', {options}) {{}}\n"
+                "called ReaderApp.get_general_filename\n")
+        options['continuous'] = True
+        options['single_file'] = False
+        assert testobj.process(mainapp, options) == ([], [])
+        assert (tmp_path / 'genfile').read_text() == 'gen\ndata\n'
+        assert (tmp_path / 'bbdrumsfile').read_text() == 'bb\nfull\n'
+        assert (tmp_path / 'aaafile').read_text() == 'inst\nfull\n'
+        assert (tmp_path / 'bbbfile').read_text() == 'inst\nfull\n'
         assert capsys.readouterr().out == (
-                "called RppFile.prepare_print_instruments with args ([],)\n"
-                "called RppFile.prepare_print_beat_bassline with args"
+                "called MMPFile.prepare_print_instruments with args ([],)\n"
+                "called MMPFile.prepare_print_beat_bassline with args"
                 " ([('xxx', 'x'), ('yyy', 'y')], 'xy')\n"
+                "called MMPFile.print_general_data with args ([], True) {}\n"
                 "called ReaderApp.get_general_filename\n"
-                "called RppFile.print_general_data with args ([], True,"
-                f" <_io.TextIOWrapper name='{tmp_path}/genfile' mode='w' encoding='UTF-8'>) {{}}\n"
+                f"called MMPFile.print_bb_full with args ('xy', {options}) {{}}\n"
                 "called ReaderApp.get_instrument_filename with arg 'bbdrums'\n"
-                "called RppFile.print_bb_full with args"
-                " ('xy', {'continuous': True, 'single_file': False})"
-                f" {{'_out': <_io.TextIOWrapper name='{tmp_path}/bbdrumsfile'"
-                " mode='w' encoding='UTF-8'>}\n"
+                f"called MMPFile.print_instrument_full with args ('aaa', {options}) {{}}\n"
                 "called ReaderApp.get_instrument_filename with arg 'aaa'\n"
-                "called RppFile.print_instrument_full with args"
-                " ('aaa', {'continuous': True, 'single_file': False})"
-                f" {{'_out': <_io.TextIOWrapper name='{tmp_path}/aaafile'"
-                " mode='w' encoding='UTF-8'>}\n"
-                "called ReaderApp.get_instrument_filename with arg 'bbb'\n"
-                "called RppFile.print_instrument_full with args"
-                " ('bbb', {'continuous': True, 'single_file': False})"
-                f" {{'_out': <_io.TextIOWrapper name='{tmp_path}/bbbfile'"
-                " mode='w' encoding='UTF-8'>}\n")
-        options = {'continuous': False, 'single_file': False}
-        assert testobj.process(mainapp, options) == []
+                f"called MMPFile.print_instrument_full with args ('bbb', {options}) {{}}\n"
+                "called ReaderApp.get_instrument_filename with arg 'bbb'\n")
+        options['continuous'] = False
+        assert testobj.process(mainapp, options) == ([], [])
+        assert (tmp_path / 'genfile').read_text() == 'gen\ndata\n'
+        assert (tmp_path / 'bbdrumsfile').read_text() == 'bb\ndata\n'
+        assert (tmp_path / 'aaafile').read_text() == 'inst\ndata\n'
+        assert (tmp_path / 'bbbfile').read_text() == 'inst\ndata\n'
         assert capsys.readouterr().out == (
-                "called RppFile.prepare_print_instruments with args ([],)\n"
-                "called RppFile.prepare_print_beat_bassline with args"
+                "called MMPFile.prepare_print_instruments with args ([],)\n"
+                "called MMPFile.prepare_print_beat_bassline with args"
                 " ([('xxx', 'x'), ('yyy', 'y')], 'xy')\n"
+                "called MMPFile.print_general_data with args ([], False) {}\n"
                 "called ReaderApp.get_general_filename\n"
-                "called RppFile.print_general_data with args ([], False,"
-                f" <_io.TextIOWrapper name='{tmp_path}/genfile' mode='w' encoding='UTF-8'>) {{}}\n"
+                "called MMPFile.print_beat_bassline with args"
+                " ([('xxx', 'x'), ('yyy', 'y')], 'xy') {}\n"
                 "called ReaderApp.get_instrument_filename with arg 'bbdrums'\n"
-                "called RppFile.print_beat_bassline with args"
-                " ([('xxx', 'x'), ('yyy', 'y')], 'xy')"
-                f" {{'_out': <_io.TextIOWrapper name='{tmp_path}/bbdrumsfile'"
-                " mode='w' encoding='UTF-8'>}\n"
+                "called MMPFile.print_instrument with args ('aaa',) {}\n"
                 "called ReaderApp.get_instrument_filename with arg 'aaa'\n"
-                "called RppFile.print_instrument with args"
-                f" ('aaa', <_io.TextIOWrapper name='{tmp_path}/aaafile'"
-                " mode='w' encoding='UTF-8'>) {}\n"
-                "called ReaderApp.get_instrument_filename with arg 'bbb'\n"
-                "called RppFile.print_instrument with args"
-                f" ('bbb', <_io.TextIOWrapper name='{tmp_path}/bbbfile'"
-                " mode='w' encoding='UTF-8'>) {}\n")
-
+                "called MMPFile.print_instrument with args ('bbb',) {}\n"
+                "called ReaderApp.get_instrument_filename with arg 'bbb'\n")
         mainapp.assigned = (['drums'], ['*'], '*')
         testobj.bbtracknames = []
-        options = {'continuous': False, 'single_file': True}
-        assert testobj.process(mainapp, options) == []
+        options['single_file'] = True
+        assert testobj.process(mainapp, options) == ([], [])
+        assert (tmp_path / 'genfile').read_text() == 'gen\ndata\nall\nfull\n'
         assert capsys.readouterr().out == (
-                "called RppFile.prepare_print_instruments with args (['drums'],)\n"
+                "called MMPFile.prepare_print_instruments with args (['drums'],)\n"
+                "called MMPFile.print_general_data with args (['drums'], False) {}\n"
                 "called ReaderApp.get_general_filename\n"
-                "called RppFile.print_general_data with args (['drums'], False,"
-                f" <_io.TextIOWrapper name='{tmp_path}/genfile' mode='w' encoding='UTF-8'>) {{}}\n"
-                "called ReaderApp.get_general_filename\n"
-                "called RppFile.print_all_instruments_full with args"
-                " (['aaa', 'bbb'], '*', {'continuous': False, 'single_file': True},"
-                f" <_io.TextIOWrapper name='{tmp_path}/genfile' mode='a' encoding='UTF-8'>) {{}}\n")
-        options = {'continuous': True, 'single_file': False}
-        assert testobj.process(mainapp, options) == []
+                "called MMPFile.print_all_instruments_full with args"
+                f" (['aaa', 'bbb'], '*', {options}) {{}}\n"
+                "called ReaderApp.get_general_filename\n")
+        options['continuous'] = True
+        options['single_file'] = False
+        assert testobj.process(mainapp, options) == ([], [])
+        assert (tmp_path / 'genfile').read_text() == 'gen\ndata\n'
+        assert (tmp_path / 'drumsfile').read_text() == 'inst\nfull\n'
+        assert (tmp_path / 'aaafile').read_text() == 'inst\nfull\n'
+        assert (tmp_path / 'bbbfile').read_text() == 'inst\nfull\n'
         assert capsys.readouterr().out == (
-                "called RppFile.prepare_print_instruments with args (['drums'],)\n"
+                "called MMPFile.prepare_print_instruments with args (['drums'],)\n"
+                "called MMPFile.print_general_data with args (['drums'], True) {}\n"
                 "called ReaderApp.get_general_filename\n"
-                "called RppFile.print_general_data with args (['drums'], True,"
-                f" <_io.TextIOWrapper name='{tmp_path}/genfile' mode='w' encoding='UTF-8'>) {{}}\n"
+                f"called MMPFile.print_instrument_full with args ('drums', {options}) {{}}\n"
                 "called ReaderApp.get_instrument_filename with arg 'drums'\n"
-                "called RppFile.print_instrument_full with args"
-                " ('drums', {'continuous': True, 'single_file': False})"
-                f" {{'_out': <_io.TextIOWrapper name='{tmp_path}/drumsfile'"
-                " mode='w' encoding='UTF-8'>}\n"
+                f"called MMPFile.print_instrument_full with args ('aaa', {options}) {{}}\n"
                 "called ReaderApp.get_instrument_filename with arg 'aaa'\n"
-                "called RppFile.print_instrument_full with args"
-                " ('aaa', {'continuous': True, 'single_file': False})"
-                f" {{'_out': <_io.TextIOWrapper name='{tmp_path}/aaafile'"
-                " mode='w' encoding='UTF-8'>}\n"
-                "called ReaderApp.get_instrument_filename with arg 'bbb'\n"
-                "called RppFile.print_instrument_full with args"
-                " ('bbb', {'continuous': True, 'single_file': False})"
-                f" {{'_out': <_io.TextIOWrapper name='{tmp_path}/bbbfile'"
-                " mode='w' encoding='UTF-8'>}\n")
-        options = {'continuous': False, 'single_file': False}
-        assert testobj.process(mainapp, options) == ['track drums: xxx']
+                f"called MMPFile.print_instrument_full with args ('bbb', {options}) {{}}\n"
+                "called ReaderApp.get_instrument_filename with arg 'bbb'\n")
+        options['continuous'] = False
+        options['single_file'] = False
+        assert testobj.process(mainapp, options) == ([], ['xxx'])
+        assert (tmp_path / 'genfile').read_text() == 'gen\ndata\n'
+        assert (tmp_path / 'drumsfile').read_text() == 'inst\ndata\n'
+        assert (tmp_path / 'aaafile').read_text() == 'inst\ndata\n'
+        assert (tmp_path / 'bbbfile').read_text() == 'inst\ndata\n'
         assert capsys.readouterr().out == (
-                "called RppFile.prepare_print_instruments with args (['drums'],)\n"
+                "called MMPFile.prepare_print_instruments with args (['drums'],)\n"
+                "called MMPFile.print_general_data with args (['drums'], False) {}\n"
                 "called ReaderApp.get_general_filename\n"
-                "called RppFile.print_general_data with args (['drums'], False,"
-                f" <_io.TextIOWrapper name='{tmp_path}/genfile' mode='w' encoding='UTF-8'>) {{}}\n"
+                "called MMPFile.print_drumtrack with args ('drums',) {}\n"
                 "called ReaderApp.get_instrument_filename with arg 'drums'\n"
-                "called RppFile.print_drumtrack with args"
-                f" ('drums',) {{'_out': <_io.TextIOWrapper name='{tmp_path}/drumsfile'"
-                " mode='w' encoding='UTF-8'>}\n"
+                "called MMPFile.print_instrument with args ('aaa',) {}\n"
                 "called ReaderApp.get_instrument_filename with arg 'aaa'\n"
-                "called RppFile.print_instrument with args"
-                f" ('aaa', <_io.TextIOWrapper name='{tmp_path}/aaafile'"
-                " mode='w' encoding='UTF-8'>) {}\n"
-                "called ReaderApp.get_instrument_filename with arg 'bbb'\n"
-                "called RppFile.print_instrument with args"
-                f" ('bbb', <_io.TextIOWrapper name='{tmp_path}/bbbfile'"
-                " mode='w' encoding='UTF-8'>) {}\n")
+                "called MMPFile.print_instrument with args ('bbb',) {}\n"
+                "called ReaderApp.get_instrument_filename with arg 'bbb'\n")
+
+        options = {'continuous': False, 'single_file': True, 'to_screen': True}
+        mainapp.assigned = (['xxx', 'yyy', 'xxx+yyy', 'zzz'], ['x', 'y', 'xy', 'z'], 'xyz')
+        assert testobj.process(mainapp, options) == ([('General', ['gen', 'data', 'all', 'full'])],
+                                                     [])
+        assert capsys.readouterr().out == (
+                "called MMPFile.prepare_print_instruments with args ([],)\n"
+                "called MMPFile.print_general_data with args ([], False) {}\n"
+                "called MMPFile.print_all_instruments_full with args"
+                f" (['aaa', 'bbb'], 'xyz', {options}) {{}}\n")
+        options['continuous'] = True
+        options['single_file'] = False
+        assert testobj.process(mainapp, options) == ([('General', ['gen', 'data']),
+                                                      ('Drums', ['drums', 'data']),  # anders dan 1ex
+                                                      ('aaa', ['inst', 'full']),
+                                                      ('bbb', ['inst', 'full'])], [])
+        assert capsys.readouterr().out == (
+                "called MMPFile.prepare_print_instruments with args ([],)\n"
+                "called MMPFile.print_general_data with args ([], True) {}\n"
+                "called MMPFile.print_drums with args"
+                " ([('xxx', 'x'), ('yyy', 'y'), ('xxx+yyy', 'xy'), ('zzz', 'z')], 'xyz') {}\n"
+                f"called MMPFile.print_instrument_full with args ('aaa', {options}) {{}}\n"
+                f"called MMPFile.print_instrument_full with args ('bbb', {options}) {{}}\n")
+        options['continuous'] = False
+        assert testobj.process(mainapp, options) == ([('General', ['gen', 'data']),
+                                                      ('Drums', ['drums', 'data']),
+                                                      ('aaa', ['inst', 'data']),
+                                                      ('bbb', ['inst', 'data'])], [])
+        assert capsys.readouterr().out == (
+                "called MMPFile.prepare_print_instruments with args ([],)\n"
+                "called MMPFile.print_general_data with args ([], False) {}\n"
+                "called MMPFile.print_drums with args"
+                " ([('xxx', 'x'), ('yyy', 'y'), ('xxx+yyy', 'xy'), ('zzz', 'z')], 'xyz') {}\n"
+                "called MMPFile.print_instrument with args ('aaa',) {}\n"
+                "called MMPFile.print_instrument with args ('bbb',) {}\n")
+        mainapp.assigned = (['xxx', 'yyy'], ['x', 'y'], 'xy')
+        testobj.bbtracknames = ['xxx', 'yyy']
+        options['single_file'] = True
+        assert testobj.process(mainapp, options) == ([('General', ['gen', 'data', 'all', 'full'])],
+                                                     [])
+        assert capsys.readouterr().out == (
+                "called MMPFile.prepare_print_instruments with args ([],)\n"
+                "called MMPFile.prepare_print_beat_bassline with args"
+                " ([('xxx', 'x'), ('yyy', 'y')], 'xy')\n"
+                "called MMPFile.print_general_data with args ([], False) {}\n"
+                "called MMPFile.print_all_instruments_full with args"
+                f" (['aaa', 'bbb'], 'xy', {options}) {{}}\n")
+        options['continuous'] = True
+        options['single_file'] = False
+        assert testobj.process(mainapp, options) == ([('General', ['gen', 'data']),
+                                                      ('Beat-bassline', ['bb', 'full']),
+                                                      ('aaa', ['inst', 'full']),
+                                                      ('bbb', ['inst', 'full'])], [])
+        assert capsys.readouterr().out == (
+                "called MMPFile.prepare_print_instruments with args ([],)\n"
+                "called MMPFile.prepare_print_beat_bassline with args"
+                " ([('xxx', 'x'), ('yyy', 'y')], 'xy')\n"
+                "called MMPFile.print_general_data with args ([], True) {}\n"
+                f"called MMPFile.print_bb_full with args ('xy', {options}) {{}}\n"
+                f"called MMPFile.print_instrument_full with args ('aaa', {options}) {{}}\n"
+                f"called MMPFile.print_instrument_full with args ('bbb', {options}) {{}}\n")
+        options['continuous'] = False
+        assert testobj.process(mainapp, options) == ([('General', ['gen', 'data']),
+                                                      ('Beat-bassline', ['bb', 'data']),
+                                                      ('aaa', ['inst', 'data']),
+                                                      ('bbb', ['inst', 'data'])], [])
+        assert capsys.readouterr().out == (
+                "called MMPFile.prepare_print_instruments with args ([],)\n"
+                "called MMPFile.prepare_print_beat_bassline with args"
+                " ([('xxx', 'x'), ('yyy', 'y')], 'xy')\n"
+                "called MMPFile.print_general_data with args ([], False) {}\n"
+                "called MMPFile.print_beat_bassline with args"
+                " ([('xxx', 'x'), ('yyy', 'y')], 'xy') {}\n"
+                "called MMPFile.print_instrument with args ('aaa',) {}\n"
+                "called MMPFile.print_instrument with args ('bbb',) {}\n")
+        mainapp.assigned = (['drums'], ['*'], '*')
+        testobj.bbtracknames = []
+        options['single_file'] = True
+        assert testobj.process(mainapp, options) == ([('General', ['gen', 'data', 'all', 'full'])],
+                                                     [])
+        assert capsys.readouterr().out == (
+                "called MMPFile.prepare_print_instruments with args (['drums'],)\n"
+                "called MMPFile.print_general_data with args (['drums'], False) {}\n"
+                "called MMPFile.print_all_instruments_full with args"
+                f" (['aaa', 'bbb'], '*', {options}) {{}}\n")
+        options['continuous'] = True
+        options['single_file'] = False
+        assert testobj.process(mainapp, options) == ([('General', ['gen', 'data']),
+                                                      ('drums', ['inst', 'full']),
+                                                      ('aaa', ['inst', 'full']),
+                                                      ('bbb', ['inst', 'full'])], [])
+        assert capsys.readouterr().out == (
+                "called MMPFile.prepare_print_instruments with args (['drums'],)\n"
+                "called MMPFile.print_general_data with args (['drums'], True) {}\n"
+                f"called MMPFile.print_instrument_full with args ('drums', {options}) {{}}\n"
+                f"called MMPFile.print_instrument_full with args ('aaa', {options}) {{}}\n"
+                f"called MMPFile.print_instrument_full with args ('bbb', {options}) {{}}\n")
+        options['continuous'] = False
+        assert testobj.process(mainapp, options) == ([('General', ['gen', 'data']),
+                                                      ('drums', ['inst', 'data']),
+                                                      ('aaa', ['inst', 'data']),
+                                                      ('bbb', ['inst', 'data'])],
+                                                     ['xxx'])
+        assert capsys.readouterr().out == (
+                "called MMPFile.prepare_print_instruments with args (['drums'],)\n"
+                "called MMPFile.print_general_data with args (['drums'], False) {}\n"
+                "called MMPFile.print_drumtrack with args ('drums',) {}\n"
+                "called MMPFile.print_instrument with args ('aaa',) {}\n"
+                "called MMPFile.print_instrument with args ('bbb',) {}\n")
 
     def test_prepare_print_instruments(self, monkeypatch, capsys):
         """unittest for MMPFile.prepare_print_instruments
@@ -664,7 +747,7 @@ class TestMMPFile:
         assert testobj.notes_data_dict == {}
         assert testobj.all_notes == {}
         assert testobj.total_length == 0
-        capsys.readouterr().out == ""
+        assert capsys.readouterr().out == ""
         testobj.tracknames = ['xxx', 'yyy']
         testobj.patterndata = {'xxx': [(0, [(1, 0)]), (4, [(1, 0), (1, 4)])],
                                'yyy': [(0, [(2, 0)]), (4, [(2, 0), (3, 8)])]}
@@ -700,7 +783,7 @@ class TestMMPFile:
         """unittest for MMPFile.prepare_print_drums
         """
         testobj = self.setup_testobj(monkeypatch, capsys)
-        assert testobj.prepare_print_drums(sample_list) == "expected_result"
+        assert testobj.prepare_print_drums('sample_list') == "expected_result"
         assert capsys.readouterr().out == ("")
 
     def test_prepare_print_beat_bassline(self, monkeypatch, capsys):
@@ -747,12 +830,8 @@ class TestMMPFile:
                                                  'y': ['.', '.', 'y', '.', '.', '.', '.', 'y']}
         assert capsys.readouterr().out == ""
 
-    def test_print_general_data(self, monkeypatch, capsys, tmp_path):
+    def test_print_general_data(self, monkeypatch, capsys):
         """unittest for MMPFile.print_general_data
-        """
-        # testobj.print_general_data([('x', 1), ('y', 0)], False, _out=sys.stdout)
-        # 321-346
-        """unittest for RppFile.print_general_data
         """
         def mock_build_header(*args):
             print("called shared.build_header with args", args)
@@ -760,9 +839,9 @@ class TestMMPFile:
         def mock_build_inst_list(*args):
             print("called shared.build_inst_list with args", args)
             return ['inst', 'list']
-        def mock_build_patt_header(*args):
-            print("called shared.build_patt_header with args", args)
-            return ['patt_header']
+        # def mock_build_patt_header(*args):
+        #     print("called shared.build_patt_header with args", args)
+        #     return ['patt_header']
         def mock_build_patt_list(*args):
             print("called shared.build_patt_list with args", args)
             return ['patt', 'list']
@@ -776,15 +855,11 @@ class TestMMPFile:
         testobj.patternstarts_split = {}
         testobj.bbtracknames = []
         testobj.bbpatternstarts = []
-        testobj.print_general_data(full=True)
-        # redirected print output is unfortunately not captured
+        assert testobj.print_general_data(full=True) == ['header', 'inst', 'list']
         assert capsys.readouterr().out == (
                 "called shared.build_header with args ('project', 'testfile')\n"
                 "called shared.build_inst_list with args ([],)\n")
-        outfile = tmp_path / 'outfile'
-        with outfile.open('w') as out:
-            testobj.print_general_data(_out=out)
-        assert outfile.read_text() == ("header\ninst\nlist\npatt\nlist\n")
+        assert testobj.print_general_data() == ["header", "inst", "list", "patt", "list"]
         assert capsys.readouterr().out == (
                 "called shared.build_header with args ('project', 'testfile')\n"
                 "called shared.build_inst_list with args ([],)\n"
@@ -793,10 +868,9 @@ class TestMMPFile:
         testobj.patternstarts_split = {'xxx': 1, 'yyy': 2}
         # testobj.pattern_list = {1: [(0, 0), (1, 1), (3, 1)], 2: [(0, 0), (1, 0)]}
         testobj.bbtracknames = ['yyy']
-        with outfile.open('w') as out:
-            testobj.print_general_data(_out=out)
-        assert outfile.read_text() == ("header\ninst\nlist\npatt\nlist\npatt\nlist\npatt\nlist\n"
-                                       "inst\nlist\npatt\nlist\npatt\nlist\n")
+        assert testobj.print_general_data() == [
+                "header", "inst", "list", "patt", "list", "patt", "list", "patt", "list",
+                "inst", "list", "patt", "list", "patt", "list"]
         assert capsys.readouterr().out == (
                 "called shared.build_header with args ('project', 'testfile')\n"
                 "called shared.build_inst_list with args ([(1, 'xxx'), (2, 'yyy')],)\n"
@@ -807,18 +881,16 @@ class TestMMPFile:
                 " ([(1, 'yyy ')], 'Beat/Bassline instruments:')\n"
                 "called shared.build_patt_list with args ('Beat/Bassline patterns:',)\n"
                 "called shared.build_patt_list with args ('', '', [])\n")
-        with outfile.open('w') as out:
-            testobj.print_general_data([('xxx', 'x'), ('yyy', 'y')], True, _out=out)
-        assert outfile.read_text() == ("header\ninst\nlist\ninst\nlist\n")
+        assert testobj.print_general_data([('xxx', 'x'), ('yyy', 'y')], True) == [
+                "header", "inst", "list", "inst", "list"]
         assert capsys.readouterr().out == (
                 "called shared.build_header with args ('project', 'testfile')\n"
                 "called shared.build_inst_list with args ([(1, 'xxx'), (2, 'yyy')],)\n"
                 "called shared.build_inst_list with args"
                 " ([(1, 'yyy (y)')], 'Beat/Bassline instruments:')\n")
-        with outfile.open('w') as out:
-            testobj.print_general_data([('xxx', 'x'), ('yyy', 'y')], _out=out)
-        assert outfile.read_text() == ("header\ninst\nlist\npatt\nlist\npatt\nlist\npatt\nlist\n"
-                                       "inst\nlist\npatt\nlist\npatt\nlist\n")
+        assert testobj.print_general_data([('xxx', 'x'), ('yyy', 'y')]) == [
+                "header", "inst", "list", "patt", "list", "patt", "list", "patt", "list",
+                "inst", "list", "patt", "list", "patt", "list"]
         assert capsys.readouterr().out == (
                 "called shared.build_header with args ('project', 'testfile')\n"
                 "called shared.build_inst_list with args ([(1, 'xxx'), (2, 'yyy')],)\n"
@@ -829,10 +901,9 @@ class TestMMPFile:
                 " ([(1, 'yyy (y)')], 'Beat/Bassline instruments:')\n"
                 "called shared.build_patt_list with args ('Beat/Bassline patterns:',)\n"
                 "called shared.build_patt_list with args ('', '', [])\n")
-        with outfile.open('w') as out:
-            testobj.print_general_data([('xxx', 'x'), ('zzz', 'z')], _out=out)
-        assert outfile.read_text() == ("header\ninst\nlist\npatt\nlist\npatt\nlist\npatt\nlist\n"
-                                       "inst\nlist\npatt\nlist\npatt\nlist\n")
+        assert testobj.print_general_data([('xxx', 'x'), ('zzz', 'z')]) == [
+                "header", "inst", "list", "patt", "list", "patt", "list", "patt", "list",
+                "inst", "list", "patt", "list", "patt", "list"]
         assert capsys.readouterr().out == (
                 "called shared.build_header with args ('project', 'testfile')\n"
                 "called shared.build_inst_list with args ([(1, 'xxx'), (2, 'yyy')],)\n"
@@ -844,7 +915,7 @@ class TestMMPFile:
                 "called shared.build_patt_list with args ('Beat/Bassline patterns:',)\n"
                 "called shared.build_patt_list with args ('', '', [])\n")
 
-    def test_print_instrument(self, monkeypatch, capsys, tmp_path):
+    def test_print_instrument(self, monkeypatch, capsys):
         """unittest for MMPFile.print_instrument
         """
         def mock_note(*args):
@@ -855,32 +926,20 @@ class TestMMPFile:
         # 356-376
         testobj = self.setup_testobj(monkeypatch, capsys)
         testobj.patterndata_split = {'xxx': []}
-        testobj.print_instrument('xxx')
-        assert capsys.readouterr().out == ""  # print redirection komt hier niet in terecht
-        outfile = tmp_path / 'outfile'
-        with outfile.open('w') as out:
-            testobj.print_instrument('xxx', _out=out)
-        assert outfile.read_text() == ""
+        assert testobj.print_instrument('xxx') == []
         assert capsys.readouterr().out == ""
-        # 357-376
         testobj.patterndata_split = {'xxx': [([], 0)]}
-        with outfile.open('w') as out:
-            testobj.print_instrument('xxx', _out=out)
-        assert outfile.read_text() == "pattern  1:\n\n"
+        assert testobj.print_instrument('xxx') == ["pattern  1:", ""]
         assert capsys.readouterr().out == ("")
-        # 362-363, 365-375
         testobj.patterndata_split = {'xxx': [([(1, 0), (2, 1), (1, 3)], 4)]}
-        with outfile.open('w') as out:
-            testobj.print_instrument('xxx', _out=out)
-        assert outfile.read_text() == ("pattern  1:\n"
-                                       "            ... N14 ... ...\n"
-                                       "            N13 ... ... N13\n\n")
+        assert testobj.print_instrument('xxx') == ["pattern  1:",
+                                                   "            ... N14 ... ...",
+                                                   "            N13 ... ... N13", ""]
         assert capsys.readouterr().out == ("called shared.get_note_name with args (14,)\n"
                                            "called shared.get_note_name with args (13,)\n"
                                            "called shared.get_note_name with args (13,)\n")
-        # 374->364  empty pattern?
 
-    def test_print_beat_bassline(self, monkeypatch, capsys, tmp_path):
+    def test_print_beat_bassline(self, monkeypatch, capsys):
         """unittest for MMPFile.print_beat_bassline
         """
         def mock_determine(*args):
@@ -889,32 +948,26 @@ class TestMMPFile:
         testobj = self.setup_testobj(monkeypatch, capsys)
         testobj.bbpatterndata_split = {}
         testobj._determine_bbpattern_length = mock_determine
-        testobj.print_beat_bassline([], '')
+        assert testobj.print_beat_bassline([], '') == []
         assert capsys.readouterr().out == ("")
         testobj.bbpatterndata_split = {1: []}
-        testobj.print_beat_bassline([], '')
-        assert capsys.readouterr().out == (  # print redirection komt hier niet in terecht
+        assert testobj.print_beat_bassline([], '') == ["pattern  2:", ""]
+        assert capsys.readouterr().out == (
                 "called MMPFile._determine_bbplattern_length with args (2,)\n")
-        outfile = tmp_path / 'outfile'
-        with outfile.open('w') as out:
-            testobj.print_beat_bassline([], '', _out=out)
-        assert outfile.read_text() == "pattern  2:\n\n"
+        assert testobj.print_beat_bassline([], '') == ["pattern  2:", ""]
         assert capsys.readouterr().out == (
                 "called MMPFile._determine_bbplattern_length with args (2,)\n")
         testobj.bbpatterndata_split = {1: [('qqq', [])]}
-        with outfile.open('w') as out:
-            testobj.print_beat_bassline([], 'xy', _out=out)
-        assert outfile.read_text() == "pattern  2:\n\n"
+        assert testobj.print_beat_bassline([], 'xy') == ["pattern  2:", ""]
         assert capsys.readouterr().out == (
                 "called MMPFile._determine_bbplattern_length with args (2,)\n")
         testobj.bbpatterndata_split = {1: [('yyy', [('y', 1)])]}
-        with outfile.open('w') as out:
-            testobj.print_beat_bassline([('xxx', 'x'), ('yyy', 'y')], 'xy', _out=out)
-        assert outfile.read_text() == "pattern  2:\n            .y..\n\n"
+        assert testobj.print_beat_bassline([('xxx', 'x'), ('yyy', 'y')], 'xy') == [
+                "pattern  2:", "            .y..", ""]
         assert capsys.readouterr().out == (
                 "called MMPFile._determine_bbplattern_length with args (2,)\n")
 
-    def test_print_drumtrack(self, monkeypatch, capsys, tmp_path):
+    def test_print_drumtrack(self, monkeypatch, capsys):
         """unittest for MMPFile.print_drumtrack
         """
         def mock_inst(*args):
@@ -923,39 +976,25 @@ class TestMMPFile:
         monkeypatch.setattr(testee.shared, 'get_inst_name', mock_inst)
         testobj = self.setup_testobj(monkeypatch, capsys)
         testobj.patterndata_split = {'xxx': []}
-        # 414-441
-        assert testobj.print_drumtrack('xxx') == set()
-        assert capsys.readouterr().out == ("")  # print redirection komt hier niet in terecht
-        outfile = tmp_path / 'outfile'
-        with outfile.open('w') as out:
-            assert testobj.print_drumtrack('xxx', _out=out) == set()
-        assert outfile.read_text() == ""
+        assert testobj.print_drumtrack('xxx') == ([], [])
         assert capsys.readouterr().out == ("")
-        # 417-440
+        assert testobj.print_drumtrack('xxx') == ([], [])
+        assert capsys.readouterr().out == ("")
         testobj.patterndata_split = {'xxx': [([], 0)]}
-        with outfile.open('w') as out:
-            assert testobj.print_drumtrack('xxx', _out=out) == set()
-        assert outfile.read_text() == "pattern  1:\n\n"
+        assert testobj.print_drumtrack('xxx') == (["pattern  1:", ""], [])
         assert capsys.readouterr().out == ("")
-        # 421-428, 433-437, 439
         testobj.patterndata_split = {'xxx': [([(24, 0), (25, 1), (24, 3)], 4)]}
-        with outfile.open('w') as out:
-            assert testobj.print_drumtrack('xxx', _out=out) == set()
-        assert outfile.read_text() == "pattern  1:\n\n"
+        assert testobj.print_drumtrack('xxx') == (["pattern  1:", ""], [])
         assert capsys.readouterr().out == ("called shared.get_inst_name with args (1,)\n"
                                            "called shared.get_inst_name with args (2,)\n"
                                            "called shared.get_inst_name with args (1,)\n")
-        # 424       notestr == '?'
-        # 426       notestr == ''
-        # 434-435   x in events[letter]
-        # 439       empty pattern?
 
     # niet geïmplementeerde methode
-    def _test_print_drums(self, monkeypatch, capsys):
+    def test_print_drums(self, monkeypatch, capsys):
         """unittest for MMPFile.print_drums
         """
         testobj = self.setup_testobj(monkeypatch, capsys)
-        assert testobj.print_drums(sample_list, printseq, _out=sys.stdout) == "expected_result"
+        assert testobj.print_drums('sample_list', 'printseq') == []
         assert capsys.readouterr().out == ("")
 
     def test_determine_bbpattern_length(self, monkeypatch, capsys):
@@ -967,7 +1006,7 @@ class TestMMPFile:
         assert testobj._determine_bbpattern_length(2) == 0
         assert testobj._determine_bbpattern_length(3) == 8
 
-    def test_print_instrument_full(self, monkeypatch, capsys, tmp_path):
+    def test_print_instrument_full(self, monkeypatch, capsys):
         """unittest for MMPFile.print_instrument_full
         """
         def mock_get(arg):
@@ -975,10 +1014,10 @@ class TestMMPFile:
             return arg
         def mock_print(*args):
             print('called shared.print_or_crop with args', args)
-            return True
+            return 'qqq'
         def mock_print_2(*args):
             print('called shared.print_or_crop with args', args)
-            return False
+            return ''
         monkeypatch.setattr(testee.shared, 'print_or_crop', mock_print)
         monkeypatch.setattr(testee, 'get_druminst_order', mock_get)
         testobj = self.setup_testobj(monkeypatch, capsys)
@@ -987,12 +1026,7 @@ class TestMMPFile:
         testobj.total_length = 0
         testobj.notes_data_dict = {}
         opts = {'max_events': 4, 'crop_empty': True}
-        testobj.print_instrument_full('xxx', opts)
-        assert capsys.readouterr().out == ("")  # print redirection komt hier niet in terecht
-        outfile = tmp_path / 'outfile'
-        with outfile.open('w') as out:
-            testobj.print_instrument_full('xxx', opts, _out=out)
-        assert outfile.read_text() == ""
+        assert testobj.print_instrument_full('xxx', opts) == []
         assert capsys.readouterr().out == ""
         testobj.druminst = ['xxx']
         testobj.notes_data_dict = {'xxx': {1: ['i', 'i', 'i']},
@@ -1000,45 +1034,34 @@ class TestMMPFile:
                                            3: ['...', '...', '...', 'not']}}
         testobj.all_notes = {'xxx': {1}, 'yyy': {2, 3}}
         testobj.total_length = 4
-        with outfile.open('w') as out:
-            testobj.print_instrument_full('xxx', opts, _out=out)
-        assert outfile.read_text() == "\n"
+        assert testobj.print_instrument_full('xxx', opts) == ["qqq", ""]
         assert capsys.readouterr().out == (
                 "called get_druminst_order with arg 1\n"
                 "called shared.print_or_crop with args"
-                " ('iii', '....', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n")
-        with outfile.open('w') as out:
-            testobj.print_instrument_full('yyy', opts, _out=out)
-        assert outfile.read_text() == "\n"
+                " ('iii', '....', True)\n")
+        assert testobj.print_instrument_full('yyy', opts) == ["qqq", "qqq", ""]
         assert capsys.readouterr().out == (
                 "called shared.print_or_crop with args"
-                " ('... ... ... not', '... ... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
+                " ('... ... ... not', '... ... ... ...', True)\n"
                 "called shared.print_or_crop with args"
-                " ('not not ... ...', '... ... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n")
+                " ('not not ... ...', '... ... ... ...', True)\n")
         monkeypatch.setattr(testee.shared, 'print_or_crop', mock_print_2)
-        with outfile.open('w') as out:
-            testobj.print_instrument_full('yyy', opts, _out=out)
-        assert outfile.read_text() == "... ... ... ...\n\n"
+        assert testobj.print_instrument_full('yyy', opts) == ["... ... ... ...", ""]
         assert capsys.readouterr().out == (
                 "called shared.print_or_crop with args"
-                " ('... ... ... not', '... ... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
+                " ('... ... ... not', '... ... ... ...', True)\n"
                 "called shared.print_or_crop with args"
-                " ('not not ... ...', '... ... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n")
+                " ('not not ... ...', '... ... ... ...', True)\n")
 
     # niet geïmplementeerde methode
     def _test_print_drums_full(self, monkeypatch, capsys):
         """unittest for MMPFile.print_drums_full
         """
         testobj = self.setup_testobj(monkeypatch, capsys)
-        assert testobj.print_drums_full(sample_list, printseq, _out=sys.stdout) == "expected_result"
+        assert testobj.print_drums_full('sample_list', 'printseq') == "expected_result"
         assert capsys.readouterr().out == ("")
 
-    def test_print_beat_bassline_full(self, monkeypatch, capsys, tmp_path):
+    def test_print_beat_bassline_full(self, monkeypatch, capsys):
         """unittest for MMPFile.print_beat_bassline_full
         """
         def mock_get(arg):
@@ -1046,78 +1069,48 @@ class TestMMPFile:
             return arg
         def mock_print(*args):
             print('called shared.print_or_crop with args', args)
-            return True
+            return 'qqq'
         def mock_print_2(*args):
             print('called shared.print_or_crop with args', args)
-            return False
+            return ''
         monkeypatch.setattr(testee.shared, 'print_or_crop', mock_print)
         monkeypatch.setattr(testee, 'get_druminst_order', mock_get)
         testobj = self.setup_testobj(monkeypatch, capsys)
         testobj.total_bblength = 0
         testobj.notes_data_dict = {}
         opts = {'max_events': 4, 'crop_empty': True, 'short_format': False}
-        testobj.print_beat_bassline_full('', opts)
-        assert capsys.readouterr().out == ""  # print redirection komt hier niet in terecht
-        outfile = tmp_path / 'outfile'
-        with outfile.open('w') as out:
-            testobj.print_beat_bassline_full('', opts, _out=out)
-        assert outfile.read_text() == ""
+        assert testobj.print_beat_bassline_full('', opts) == []
         assert capsys.readouterr().out == ""
         testobj.total_bblength = 8
-        with outfile.open('w') as out:
-            testobj.print_beat_bassline_full('', opts, _out=out)
-        assert outfile.read_text() == ".\n\n.\n\n"
+        assert testobj.print_beat_bassline_full('', opts) == [".", "", ".", ""]
         assert capsys.readouterr().out == ""
         testobj.notes_data_dict = {'bb': {'x': ['', 'x', '', 'x', 'x', '', 'x', ''], 'y': []}}
-        with outfile.open('w') as out:
-            testobj.print_beat_bassline_full('xy', opts, _out=out)
-        assert outfile.read_text() == "\n\n"
+        assert testobj.print_beat_bassline_full('xy', opts) == ["qqq", "qqq", "", "qqq", "qqq", ""]
         assert capsys.readouterr().out == (
-                "called shared.print_or_crop with args"
-                " ('   x      x', '.   .   .   .', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args"
-                " ('', '.   .   .   .', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args"
-                " ('x      x   ', '.   .   .   .', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args"
-                " ('', '.   .   .   .', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n")
+                "called shared.print_or_crop with args ('   x      x', '.   .   .   .', True)\n"
+                "called shared.print_or_crop with args ('', '.   .   .   .', True)\n"
+                "called shared.print_or_crop with args ('x      x   ', '.   .   .   .', True)\n"
+                "called shared.print_or_crop with args ('', '.   .   .   .', True)\n")
         opts['short_format'] = True
-        with outfile.open('w') as out:
-            testobj.print_beat_bassline_full('xy', opts, _out=out)
-        assert outfile.read_text() == "\n"
+        assert testobj.print_beat_bassline_full('xy', opts) == ["qqq", "qqq", ""]
         assert capsys.readouterr().out == (
-                "called shared.print_or_crop with args"
-                " ('xxxx', '........', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args"
-                " ('', '........', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n")
+                "called shared.print_or_crop with args ('xxxx', '........', True)\n"
+                "called shared.print_or_crop with args ('', '........', True)\n")
         monkeypatch.setattr(testee.shared, 'print_or_crop', mock_print_2)
-        with outfile.open('w') as out:
-            testobj.print_beat_bassline_full('xy', opts, _out=out)
-        assert outfile.read_text() == ".\n\n"
+        assert testobj.print_beat_bassline_full('xy', opts) == [".", ""]
         assert capsys.readouterr().out == (
-                "called shared.print_or_crop with args"
-                " ('xxxx', '........', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args"
-                " ('', '........', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n")
-        # 501
+                "called shared.print_or_crop with args" " ('xxxx', '........', True)\n"
+                "called shared.print_or_crop with args" " ('', '........', True)\n")
 
-    def test_print_all_instruments_full(self, monkeypatch, capsys, tmp_path):
+    def test_print_all_instruments_full(self, monkeypatch, capsys):
         """unittest for MMPFile.print_all_instruments_full
         """
         def mock_print(*args):
             print('called shared.print_or_crop with args', args)
-            return True
+            return 'qqq'
         def mock_print_2(*args):
             print('called shared.print_or_crop with args', args)
-            return False
+            return ''
         def mock_get(arg):
             print(f'called get_druminst_order with arg {arg}')
             return arg
@@ -1130,80 +1123,54 @@ class TestMMPFile:
         testobj.total_bblength = 0
         testobj.notes_data_dict = {}
         opts = {'max_events': 4, 'crop_empty': True, 'short_format': False}
-        # 528-571
-        testobj.print_all_instruments_full([], '', opts)
-        assert capsys.readouterr().out == ("")  # print redirection komt hier niet in terecht
-        outfile = tmp_path / 'outfile'
-        with outfile.open('w') as out:
-            testobj.print_all_instruments_full([], '', opts, _out=out)
-        assert outfile.read_text() == ""
+        assert testobj.print_all_instruments_full([], '', opts) == []
         assert capsys.readouterr().out == ("")
-        # 531-571
         testobj.druminst = ['xxx']
         testobj.notes_data_dict = {'xxx': {1: ['i', 'i', 'i']},
                                    'yyy': {2: ['not', 'not', '...', '...'],
                                            3: ['...', '...', '...', 'not']}}
         testobj.all_notes = {'xxx': {1}, 'yyy': {2, 3}}
         testobj.total_length = 4
-        with outfile.open('w') as out:
-            testobj.print_all_instruments_full(['yyy'], '', opts, _out=out)
-        assert outfile.read_text() == "yyy:\n\nxxx:\n\n\n"
+        assert testobj.print_all_instruments_full(['yyy'], '', opts) == [
+                "yyy:", "qqq", "qqq", "", "xxx:", "qqq", "", ""]
         assert capsys.readouterr().out == (
                 "called shared.print_or_crop with args"
-                " ('... ... ... not', '... ... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
+                " ('... ... ... not', '... ... ... ...', True)\n"
                 "called shared.print_or_crop with args"
-                " ('not not ... ...', '... ... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
+                " ('not not ... ...', '... ... ... ...', True)\n"
                 "called get_druminst_order with arg 1\n"
-                "called shared.print_or_crop with args ('i   i   i', '.   .   .   .', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n")
-        # 542, 547-544, 550, 554-569
+                "called shared.print_or_crop with args ('i   i   i', '.   .   .   .', True)\n")
         testobj.total_length = 8
         testobj.total_bblength = 8
         testobj.druminst = []
         testobj.notes_data_dict = {'bb': {'x': ['', 'x', '', 'x', 'x', '', 'x', ''], 'y': []}}
-        with outfile.open('w') as out:
-            testobj.print_all_instruments_full([], 'xy', opts, _out=out)
-        assert outfile.read_text() == "beat-bassline\n\n\nbeat-bassline\n\n\n"
+        assert testobj.print_all_instruments_full([], 'xy', opts) == [
+                "beat-bassline", "qqq", "", "", "beat-bassline", "qqq", "", ""]
         assert capsys.readouterr().out == (
-                "called shared.print_or_crop with args ('', '.   .   .   .', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('', '.   .   .   .', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n")
-        # 542, 547->544, 550, 559, 565->567, 568
+                "called shared.print_or_crop with args ('', '.   .   .   .', True)\n"
+                "called shared.print_or_crop with args ('', '.   .   .   .', True)\n")
         testobj.druminst = ['xxx']
         testobj.notes_data_dict = {'xxx': {1: ['i', 'i', 'i']},
                                    'yyy': {2: ['not', 'not', '...', '...'],
                                            3: ['...', '...', '...', 'not']},
                                    'bb': {'x': ['', 'x', '', 'x', 'x', '', 'x', ''], 'y': []}}
         monkeypatch.setattr(testee.shared, 'print_or_crop', mock_print_2)
-        with outfile.open('w') as out:
-            testobj.print_all_instruments_full(['yyy'], 'xy', opts, _out=out)
-        assert outfile.read_text() == ("yyy:\n   ...\n\nxxx:\n   .\n\nbeat-bassline\n   .\n\n\n"
-                                       "yyy:\n   ...\n\nxxx:\n   .\n\nbeat-bassline\n   .\n\n\n")
+        assert testobj.print_all_instruments_full(['yyy'], 'xy', opts) == [
+                "yyy:", "   ...", "", "xxx:", "   .", "", "beat-bassline", "   .", "", "",
+                "yyy:", "   ...", "", "xxx:", "   .", "", "beat-bassline", "   .", "", ""]
         assert capsys.readouterr().out == (
                 "called shared.print_or_crop with args"
-                " ('... ... ... not', '... ... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
+                " ('... ... ... not', '... ... ... ...', True)\n"
                 "called shared.print_or_crop with args"
-                " ('not not ... ...', '... ... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
+                " ('not not ... ...', '... ... ... ...', True)\n"
                 "called get_druminst_order with arg 1\n"
-                "called shared.print_or_crop with args ('i   i   i', '.   .   .   .', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('', '.   .   .   .', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('', '... ... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('', '... ... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
+                "called shared.print_or_crop with args ('i   i   i', '.   .   .   .', True)\n"
+                "called shared.print_or_crop with args ('', '.   .   .   .', True)\n"
+                "called shared.print_or_crop with args ('', '... ... ... ...', True)\n"
+                "called shared.print_or_crop with args ('', '... ... ... ...', True)\n"
                 "called get_druminst_order with arg 1\n"
-                "called shared.print_or_crop with args ('', '.   .   .   .', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('', '.   .   .   .', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n")
-        # 542, 559
+                "called shared.print_or_crop with args ('', '.   .   .   .', True)\n"
+                "called shared.print_or_crop with args ('', '.   .   .   .', True)\n")
 
 
 def test_get_druminst_order(monkeypatch, capsys):

@@ -56,8 +56,8 @@ class MockGui:
         print('called ReaderGui.enable_field with args', args)
     def end_column(self, *args):
         print('called ReaderGui.end_column with args', args)
-    def end_screen_line(self, *args):
-        print('called ReaderGui.end_screen_line with args', args)
+    def end_screen_line(self, *args, **kwargs):
+        print('called ReaderGui.end_screen_line with args', args, kwargs)
     def ensure_item_visible(self, *args):
         print('called ReaderGui.ensure_item_visible with args', args)
     def finalize_screen(self, *args):
@@ -131,8 +131,8 @@ class MockGui:
     def start_column(self, *args):
         print('called ReaderGui.start_column with args', args)
         return 'column'
-    def start_screen_line(self, *args):
-        print('called ReaderGui.start_screen_line with args', args)
+    def start_screen_line(self, *args, **kwargs):
+        print('called ReaderGui.start_screen_line with args', args, kwargs)
         return 'line'
     def unselect_selected_listitems(self, *args):
         print('called ReaderGui.unselect_selected_listitems with args', args)
@@ -140,6 +140,16 @@ class MockGui:
         print('called Gui.set_waiting_cursor')
     def unset_waiting_cursor(self):
         print('called Gui.unset_waiting_cursor')
+    def start_output_dialog(self):
+        print('called ReaderGui.start_output_dialog')
+        return 'dialog'
+    def add_page_to_dialog(self, *args):
+        print('called ReaderGui.add_page_to_dialog with args', args)
+        return 'page'
+    def add_text_to_page(self, *args):
+        print('called ReaderGui.add_text_to_page with args', args)
+    def send_dialog(self, *args):
+        print('called ReaderGui.send_dialog with args', args)
 
 
 def test_waiting_cursor(capsys):
@@ -244,20 +254,20 @@ class TestReader:
         assert testobj.check_align == 'checkbox'
         assert testobj.check_allinone == 'checkbox'
         assert capsys.readouterr().out == (
-            "called ReaderGui.start_screen_line with args ()\n"
+            "called ReaderGui.start_screen_line with args () {'first': True}\n"
             "called ReaderGui.add_selector_to_line with args"
             f" ('line', 'Select module file:', ['x'], {testobj.namechange})\n"
             "called ReaderGui.add_button_to_line with args"
             f" ('line', '&Browse', {testobj.find_file})\n"
-            "called ReaderGui.end_screen_line with args ('line',)\n"
-            "called ReaderGui.start_screen_line with args ()\n"
+            "called ReaderGui.end_screen_line with args ('line',) {}\n"
+            "called ReaderGui.start_screen_line with args () {}\n"
             f"called ReaderGui.add_button_to_line with args"
             f" ('line', '&Load module', {testobj.load_module})\n"
-            "called ReaderGui.end_screen_line with args ('line',)\n"
-            "called ReaderGui.start_screen_line with args ()\n"
+            "called ReaderGui.end_screen_line with args ('line',) {}\n"
+            "called ReaderGui.start_screen_line with args () {}\n"
             "called ReaderGui.add_text_to_line with args ('line', 'Select + Move drum samples:')\n"
-            "called ReaderGui.end_screen_line with args ('line',)\n"
-            "called ReaderGui.start_screen_line with args ()\n"
+            "called ReaderGui.end_screen_line with args ('line',) {}\n"
+            "called ReaderGui.start_screen_line with args () {}\n"
             "called ReaderGui.start_column with args ('line', 9)\n"
             "called ReaderGui.add_text_to_column with args"
             " ('column', 'Reorder\\nremaining\\ninstruments:')\n"
@@ -283,18 +293,18 @@ class TestReader:
             f" ('&Remove', {testobj.remove})])\n"
             "called ReaderGui.enable_field with args ('button', False)\n"
             "called ReaderGui.end_column with args ('column', 'line')\n"
-            "called ReaderGui.end_screen_line with args ('line',)\n"
-            "called ReaderGui.start_screen_line with args ()\n"
+            "called ReaderGui.end_screen_line with args ('line',) {}\n"
+            "called ReaderGui.start_screen_line with args () {}\n"
             "called ReaderGui.add_text_to_line with args ('line', 'Destination directory:')\n"
             "called ReaderGui.add_textfield_to_line with args"
             " ('line', '/home/albert/magiokis/data/transcripts')\n"
             "called ReaderGui.add_button_to_line with args"
             f" ('line', 'Cha&nge', {testobj.change_dest})\n"
-            "called ReaderGui.end_screen_line with args ('line',)\n"
-            "called ReaderGui.start_screen_line with args ()\n"
+            "called ReaderGui.end_screen_line with args ('line',) {}\n"
+            "called ReaderGui.start_screen_line with args () {}\n"
             "called ReaderGui.add_grid_to_line with args ('line',)\n"
             "called ReaderGui.add_checkbox_to_grid with args"
-            " ('grid', 0, 0, 'Show as continual &timeline:')\n"
+            " ('grid', 0, 0, 'Show as continual timeline')\n"
             "called ReaderGui.add_spinbox_to_grid with args"
             " ('grid', 0, 1, 32, 8, 'Break up in max.', 'events ')\n"
             "called ReaderGui.add_checkbox_to_grid with args"
@@ -302,13 +312,15 @@ class TestReader:
             "called ReaderGui.add_checkbox_to_grid with args"
             " ('grid', 1, 1, 'Align drumtracks with instruments')\n"
             "called ReaderGui.add_checkbox_to_grid with args ('grid', 1, 2, 'All in one file')\n"
-            "called ReaderGui.end_screen_line with args ('line',)\n"
-            "called ReaderGui.start_screen_line with args ()\n"
+            "called ReaderGui.end_screen_line with args ('line',) {}\n"
+            "called ReaderGui.start_screen_line with args () {}\n"
             "called ReaderGui.add_button_to_line with args"
             f" ('line', '&Create transcription files', {testobj.create_files})\n"
+            "called ReaderGui.add_button_to_line with args"
+            f" ('line', '&Output to screen', {testobj.show_output})\n"
             "called ReaderGui.add_button_to_line"
             f" with args ('line', 'E&xit', {testobj.exit})\n"
-            "called ReaderGui.end_screen_line with args ('line',)\n"
+            "called ReaderGui.end_screen_line with args ('line',) {'last': True}\n"
             "called ReaderGui.finalize_screen with args ('selector',)\n")
 
     def test_create_shortcuts(self, monkeypatch, capsys):
@@ -331,7 +343,8 @@ class TestReader:
                                      'F2\t\tAssign letter(s) to sample',
                                      'Del\t\tDelete dummy sample',
                                      'Ctrl+T\t\tFocus transcription options',
-                                     'Ctrl+S\t\tCreate transcription files',
+                                     'Ctrl+G\t\tCreate transcription files',
+                                     'Ctrl+S\t\tOutput to screen',
                                      'Ctrl+Q\t\tQuit the application',
                                      'F1\t\tShow this screen']
         assert testobj.actionlist == (
@@ -349,7 +362,8 @@ class TestReader:
             ('Assign letter(s) to sample', 'F2', testobj.assign),
             ('Delete dummy sample', 'Del', testobj.remove),
             ('Focus transcription options', 'Ctrl+T', testobj.options),
-            ('Create transcription files', 'Ctrl+S', testobj.create_files),
+            ('Create transcription files', 'Ctrl+G', testobj.create_files),
+            ('Output to screen', 'Ctrl+S', testobj.show_output),
             ('Quit the application', 'Ctrl+Q', testobj.exit),
             ('Show this screen', 'F1', testobj.help))
         assert capsys.readouterr().out == (
@@ -382,7 +396,9 @@ class TestReader:
             "called ReaderGui.create_action with args"
             f" ('Focus transcription options', 'Ctrl+T', {testobj.options})\n"
             "called ReaderGui.create_action with args"
-            f" ('Create transcription files', 'Ctrl+S', {testobj.create_files})\n"
+            f" ('Create transcription files', 'Ctrl+G', {testobj.create_files})\n"
+            "called ReaderGui.create_action with args"
+            f" ('Output to screen', 'Ctrl+S', {testobj.show_output})\n"
             "called ReaderGui.create_action with args"
             f" ('Quit the application', 'Ctrl+Q', {testobj.exit})\n"
             "called ReaderGui.create_action with args"
@@ -421,6 +437,7 @@ class TestReader:
         def mock_get_text(*args):
             print('called ReaderGui.get_selector_text with args', args)
             return 'xxx'
+        monkeypatch.setattr(testee, 'MRU_MAX_ITEMS', 9)
         monkeypatch.setattr(testee.shared, 'location', 'qqqq')
         monkeypatch.setattr(testee.shared, 'known_files', ['zzz'])
         testobj = self.setup_testobj(monkeypatch, capsys)
@@ -457,7 +474,7 @@ class TestReader:
                 "called ReaderGui.set_selector_text with args ('ask_modfile', 'filename')\n")
         testobj._mru_items = ['.'] * 9
         testobj.find_file()
-        assert testobj._mru_items == ['.'] * 8 + ['filename']
+        assert testobj._mru_items == ['filename'] + ['.'] * 8
         assert capsys.readouterr().out == (
                 "called ReaderGui.get_selector_text with args ('ask_modfile',)\n"
                 "called ReaderGui.get_filename_to_open with args"
@@ -1086,9 +1103,56 @@ class TestReader:
         assert capsys.readouterr().out == (
                 "called ReaderGui.set_focus_to with args ('check_full',)\n")
 
-    def test_create_files(self, monkeypatch, capsys):
+    def test_show_output(self, monkeypatch, capsys):
+        """unittest for Raeder.show_output
+        """
+        def mock_check():
+            print('called Reader.check_letter_assignments')
+            return 'message'
+        def mock_check_2():
+            print('called Reader.check_letter_assignments')
+            return ''
+        def mock_do(*args, **kwargs):
+            print('called Reader.do_creation wth args', args, kwargs)
+            return [('title', 'pagedata'), ('x', 'y')], ''
+        def mock_do_2(*args, **kwargs):
+            print('called Reader.do_creation with args', args, kwargs)
+            return '', ['err', 'ors']
+        testobj = self.setup_testobj(monkeypatch, capsys)
+        testobj.check_letter_assignments = mock_check
+        testobj.do_creation = mock_do
+        testobj.loaded = None
+        testobj.show_output()
+        assert capsys.readouterr().out == (
+                "called ReaderGui.show_message with args ('qqlq', 'Please load a module first')\n")
+        testobj.loaded = "x"
+        testobj.show_output()
+        assert capsys.readouterr().out == (
+                "called Reader.check_letter_assignments\n"
+                "called ReaderGui.show_message with args ('qqlq', 'message')\n")
+        testobj.check_letter_assignments = mock_check_2
+        testobj.show_output()
+        assert capsys.readouterr().out == (
+                "called Reader.check_letter_assignments\n"
+                "called Reader.do_creation wth args () {'to_screen': True}\n"
+                "called ReaderGui.start_output_dialog\n"
+                "called ReaderGui.add_page_to_dialog with args ('dialog', 'title')\n"
+                "called ReaderGui.add_text_to_page with args ('page', 'pagedata')\n"
+                "called ReaderGui.add_page_to_dialog with args ('dialog', 'x')\n"
+                "called ReaderGui.add_text_to_page with args ('page', 'y')\n"
+                "called ReaderGui.send_dialog with args ('dialog',)\n")
+        testobj.do_creation = mock_do_2
+        testobj.show_output()
+        assert capsys.readouterr().out == (
+                "called Reader.check_letter_assignments\n"
+                "called Reader.do_creation with args () {'to_screen': True}\n"
+                "called ReaderGui.show_message with args ('qqlq', 'err\\nors')\n")
+
+    def test_create_files(self, monkeypatch, capsys, tmp_path):
         """unittest for Reader.create_files
         """
+        def mock_mkdir(*args, **kwargs):
+            print('called path.mkdir with args', args, kwargs)
         def mock_check():
             print('called Reader.check_letter_assignments')
             return 'message'
@@ -1097,7 +1161,13 @@ class TestReader:
             return ''
         def mock_do():
             print('called Reader.do_creation')
+            return 'data', ''
+        def mock_do_2():
+            print('called Reader.do_creation')
+            return '', ['err', 'ors']
+        monkeypatch.setattr(testee.pathlib.Path, 'mkdir', mock_mkdir)
         testobj = self.setup_testobj(monkeypatch, capsys)
+        testobj.newdir = tmp_path / 'xxx' / 'yyy'
         testobj.check_letter_assignments = mock_check
         testobj.do_creation = mock_do
         testobj.loaded = None
@@ -1113,8 +1183,18 @@ class TestReader:
         testobj.create_files()
         assert capsys.readouterr().out == (
                 "called Reader.check_letter_assignments\n"
+                "called path.mkdir with args"
+                f" ({testobj.newdir!r},) {{'exist_ok': True, 'parents': True}}\n"
                 "called Reader.do_creation\n"
                 "called ReaderGui.show_message with args ('qqlq', 'Done')\n")
+        testobj.do_creation = mock_do_2
+        testobj.create_files()
+        assert capsys.readouterr().out == (
+                "called Reader.check_letter_assignments\n"
+                "called path.mkdir with args"
+                f" ({testobj.newdir!r},) {{'exist_ok': True, 'parents': True}}\n"
+                "called Reader.do_creation\n"
+                "called ReaderGui.show_message with args ('qqlq', 'err\\nors')\n")
 
     def test_help(self, monkeypatch, capsys):
         """unittest for Reader.help
@@ -1239,7 +1319,7 @@ class TestReader:
         assert capsys.readouterr().out == (
                 "called ReaderGui.get_list_itemtexts with args ('listbox',)\n")
 
-    def test_do_creation(self, monkeypatch, capsys, tmp_path):
+    def test_do_creation(self, monkeypatch, capsys):
         """unittest for Reader.do_creation
         """
         def mock_process(*args):
@@ -1250,15 +1330,13 @@ class TestReader:
             return ['x', 'y']
         monkeypatch.setattr(testee.datetime, 'datetime', MockDatetime)
         testobj = self.setup_testobj(monkeypatch, capsys)
-        testobj.newdir = tmp_path / 'xxx' / 'yyy'
         testobj.check_align = 'check_align'
         testobj.check_full = 'check_full'
         testobj.max_events = 'max_events'
         testobj.check_nonempty = 'check_nonempty'
         testobj.check_allinone = 'check_allinone'
         testobj.loaded = types.SimpleNamespace(process=mock_process)
-        testobj.do_creation()
-        assert testee.pathlib.Path(testobj.newdir).exists()
+        assert testobj.do_creation() == []
         assert testobj.dts == '20000101000000'
         assert capsys.readouterr().out == (
                 "called Gui.set_waiting_cursor\n"
@@ -1269,10 +1347,10 @@ class TestReader:
                 "called ReaderGui.get_checkbox_value with args ('check_allinone',)\n"
                 f"called ReaderModule.process with args ({testobj},"
                 " {'short_format': True, 'continuous': False, 'max_events': 0,"
-                " 'crop_empty': False, 'single_file': False})\n"
+                " 'crop_empty': False, 'single_file': False, 'to_screen': False})\n"
                 "called Gui.unset_waiting_cursor\n")
         testobj.loaded.process = mock_process_2
-        testobj.do_creation()
+        assert testobj.do_creation(to_screen=True) == ['x', 'y']
         assert testobj.dts == '20000101000000'
         assert capsys.readouterr().out == (
                 "called Gui.set_waiting_cursor\n"
@@ -1283,6 +1361,5 @@ class TestReader:
                 "called ReaderGui.get_checkbox_value with args ('check_allinone',)\n"
                 f"called ReaderModule.process with args ({testobj},"
                 " {'short_format': True, 'continuous': False, 'max_events': 0,"
-                " 'crop_empty': False, 'single_file': False})\n"
-                "called ReaderGui.show_message with args ('qqlq', 'x\\ny')\n"
+                " 'crop_empty': False, 'single_file': False, 'to_screen': True})\n"
                 "called Gui.unset_waiting_cursor\n")

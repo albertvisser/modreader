@@ -1,6 +1,5 @@
 """unittests for ./readerapp/shared.py
 """
-import sys
 import types
 import pytest
 from readerapp import shared as testee
@@ -134,10 +133,10 @@ def test_analyze_pitch(monkeypatch, capsys):
     assert capsys.readouterr().out == ("called get_inst_name with args (4,)\n")
     monkeypatch.setattr(testee, 'get_inst_name', mock_get_inst_2)
     # -3 is hier gebruikt om de index voor notestr op 0 uit te laten komen
-    assert testee.analyze_pitch(-3,  True) == ('?', '', 'no letter found for `xxx`')
+    assert testee.analyze_pitch(-3, True) == ('?', '', 'no letter found for `xxx`')
     assert capsys.readouterr().out == ("called get_inst_name with args (0,)\n")
     monkeypatch.setattr(testee, 'get_inst_name', mock_get_inst_3)
-    assert testee.analyze_pitch(-3,  True) == ('x', 0, '')
+    assert testee.analyze_pitch(-3, True) == ('x', 0, '')
     assert capsys.readouterr().out == ("called get_inst_name with args (0,)\n")
 
 
@@ -190,19 +189,12 @@ def test_get_inst_name(monkeypatch):
     assert testee.get_inst_name('zzzz') == " "
 
 
-def test_print_or_crop(capsys):
+def test_print_or_crop():
     """unittest for shared.print_or_crop
     """
-    _out = sys.stdout
-    assert testee.print_or_crop('called print', '', False, _out)
-    assert capsys.readouterr().out == "   called print\n"
-    assert testee.print_or_crop('called print', '', True, _out)
-    assert capsys.readouterr().out == "   called print\n"
-    assert testee.print_or_crop('x', 'x', False, _out)
-    assert capsys.readouterr().out == "   x\n"
-    assert not testee.print_or_crop('x', 'x', True, _out)
-    assert capsys.readouterr().out == ""
-    assert testee.print_or_crop('', 'x', False, _out)
-    assert capsys.readouterr().out == "   \n"
-    assert not testee.print_or_crop('', 'x', True, _out)
-    assert capsys.readouterr().out == ""
+    assert testee.print_or_crop('x', '', False) == "   x"
+    assert testee.print_or_crop('x', '', True) == "   x"
+    assert testee.print_or_crop('x', 'x', False) == "   x"
+    assert testee.print_or_crop('x', 'x', True) == ""
+    assert testee.print_or_crop('', 'x', False) == "   "
+    assert testee.print_or_crop('', 'x', True) == ""

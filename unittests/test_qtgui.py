@@ -1,6 +1,7 @@
 """unittests for ./readerapp/qtgui.py
 """
 import pytest
+import types
 from mockgui import mockqtwidgets as mockqtw
 from readerapp import qtgui as testee
 
@@ -349,7 +350,7 @@ class TestReaderGui:
         cmb = mockqtw.MockComboBox()
         assert capsys.readouterr().out == "called ComboBox.__init__\n"
         testobj.add_item_to_selector(cmb, 'item')
-        assert capsys.readouterr().out == "called ComboBox.addItem with arg `item`\n"
+        assert capsys.readouterr().out == "called ComboBox.insertItem with args (0, item)\n"
 
     def test_get_filename_to_open(self, monkeypatch, capsys):
         """unittest for ReaderGui.get_filename_to_open
@@ -543,13 +544,6 @@ class TestReaderGui:
                 "called InputDialog.getText with args"
                 f" {testobj} ('caption', 'prompt') {{'text': 'text'}}\n")
 
-    # def _test_get_dest_dialog(self, monkeypatch, capsys):
-    #     """unittest for ReaderGui.get_dest_dialog
-    #     """
-    #     testobj = self.setup_testobj(monkeypatch, capsys)
-    #     assert testobj.get_dest_dialog(dirname) == "expected_result"
-    #     assert capsys.readouterr().out == ("")
-
     def test_get_list_itemtexts(self, monkeypatch, capsys):
         """unittest for ReaderGui.get_list_itemtexts
         """
@@ -639,3 +633,84 @@ class TestReaderGui:
         assert capsys.readouterr().out == "called SpinBox.__init__\n"
         assert not testobj.get_spinbox_value(sb)
         assert capsys.readouterr().out == "called SpinBox.value\n"
+
+    def test_start_output_dialog(self, monkeypatch, capsys):
+        """unittest for ReaderGui.start_output_dialog
+        """
+        monkeypatch.setattr(testee.qtw, 'QDialog', mockqtw.MockDialog)
+        monkeypatch.setattr(testee.qtw, 'QVBoxLayout', mockqtw.MockVBoxLayout)
+        monkeypatch.setattr(testee.qtw, 'QHBoxLayout', mockqtw.MockHBoxLayout)
+        monkeypatch.setattr(testee.qtw, 'QTabWidget', mockqtw.MockTabWidget)
+        monkeypatch.setattr(testee.qtw, 'QPushButton', mockqtw.MockPushButton)
+        testobj = self.setup_testobj(monkeypatch, capsys)
+        result = testobj.start_output_dialog()
+        assert isinstance(result, testee.qtw.QDialog)
+        assert capsys.readouterr().out == (
+                f"called Dialog.__init__ with args {testobj} () {{}}\n"
+                "called VBox.__init__\n"
+                "called Dialog.setLayout with arg VBox\n"
+                "called TabWidget.__init__\n"
+                "called VBox.addWidget with args TabWidget () {}\n"
+                "called HBox.__init__\n"
+                "called HBox.addStretch with args ()\n"
+                "called PushButton.__init__ with args ('&Done',) {}\n"
+                f"called Signal.connect with args ({result.close},)\n"
+                "called HBox.addWidget with args PushButton () {}\n"
+                "called HBox.addStretch with args ()\n"
+                "called VBox.addLayout with args HBox ()\n"
+                "called Dialog.resize with args (1160, 800)\n")
+
+    def test_add_page_to_dialog(self, monkeypatch, capsys):
+        """unittest for ReaderGui.add_page_to_dialog
+        """
+        def mock_setup(arg):
+            print(f'called ReaderGui._setup_text with arg {arg}')
+        monkeypatch.setattr(testee.qsci, 'QsciScintilla', mockqtw.MockEditorWidget)
+        tabbed = mockqtw.MockTabWidget()
+        dlg = types.SimpleNamespace(nb=tabbed)
+        assert capsys.readouterr().out == "called TabWidget.__init__\n"
+        testobj = self.setup_testobj(monkeypatch, capsys)
+        testobj._setup_text = mock_setup
+        result = testobj.add_page_to_dialog(dlg, 'title')
+        assert isinstance(result, testee.qsci.QsciScintilla)
+        assert capsys.readouterr().out == (
+                f"called Editor.__init__ with args (namespace(nb={tabbed}),)\n"
+                f"called ReaderGui._setup_text with arg {result}\n"
+                f"called TabWidget.addTab with args `{result}` `title`\n")
+
+    def test_setup_text(self, monkeypatch, capsys):
+        """unittest for ReaderGui.setup_text
+        """
+        monkeypatch.setattr(testee.gui, 'QFont', mockqtw.MockFont)
+        monkeypatch.setattr(testee.gui, 'QColor', mockqtw.MockColor)
+        textfield = mockqtw.MockEditorWidget()
+        assert capsys.readouterr().out == "called Editor.__init__\n"
+        testobj = self.setup_testobj(monkeypatch, capsys)
+        testobj._setup_text(textfield)
+        assert capsys.readouterr().out == (
+                "called Font.__init__\n"
+                "called Font.setFamily\n"
+                "called Font.setFixedPitch with arg `True`\n"
+                "called Font.setPointSize\ncalled Editor.setFont\n"
+                "called Editor.setWrapMode with arg `WrapMode.WrapWord`\n"
+                "called Editor.setCaretLineVisible with arg `True`\n"
+                "called Editor.setCaretLineBackgroundColor with arg 'color #ffe4e4'\n")
+
+    def test_add_text_to_page(self, monkeypatch, capsys):
+        """unittest for ReaderGui.add_text_to_page
+        """
+        page = mockqtw.MockEditorWidget()
+        assert capsys.readouterr().out == "called Editor.__init__\n"
+        testobj = self.setup_testobj(monkeypatch, capsys)
+        testobj.add_text_to_page(page, ['text', ''])
+        assert capsys.readouterr().out == ("called Editor.setText with arg `text\n`\n"
+                                           "called Editor.setReadOnly with arg `True`\n")
+
+    def test_send_dialog(self, monkeypatch, capsys):
+        """unittest for ReaderGui.send_dialog
+        """
+        dlg = mockqtw.MockDialog()
+        assert capsys.readouterr().out == "called Dialog.__init__ with args None () {}\n"
+        testobj = self.setup_testobj(monkeypatch, capsys)
+        testobj.send_dialog(dlg)
+        assert capsys.readouterr().out == "called Dialog.exec\n"

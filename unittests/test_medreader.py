@@ -1,7 +1,6 @@
 """unittests for ./readerapp/medreader.py
 """
 import io
-import types
 import pytest
 from readerapp import medreader as testee
 
@@ -105,12 +104,11 @@ class TestMedModule:
             print(f'called _med.read with arg {number}')
             if number == 52:
                 return medread_52
-            elif number == 788:
+            if number == 788:
                 return medread_788
-            elif number == 63:
+            if number == 63:
                 return medread_63
-            else:
-                return number
+            return number
         def mock_readp(*args):
             print('called read_pointer with args', args)
             return 10
@@ -172,16 +170,15 @@ class TestMedModule:
             def read(self, number):
                 if number == 2:
                     return [4, 8]
-                elif number == 3:
+                if number == 3:
                     return [0, 1, 2]
-                elif number == 4:
+                if number == 4:
                     return [0, 1, 2, 3]
-                elif number == 8:
+                if number == 8:
                     return [4, 8, 20]
-                elif number == 12:
+                if number == 12:
                     return [10, 11, 12]
-                else:
-                    return number
+                return number
         # def mock_reads(*args):
         #     print('called read_string with args', args)
         #     return 'xxx'
@@ -322,70 +319,78 @@ class TestMedModule:
             return ['instruments']
         def mock_print_gen(*args, **kwargs):
             print('called MedModule.print_general_data with args', args, kwargs)
-        def mock_print_prep_inst(*args):
+            return ['gen', 'data']
+        def mock_prep_inst(*args):
             print('called MedModule.prepare_print_instruments with args', args)
-        def mock_print_prep_drums(*args):
+        def mock_prep_drums(*args):
             print('called MedModule.prepare_print_drums with args', args)
         def mock_print_drums(*args):
             print('called MedModule.print_drums with args', args)
+            return ['drums', 'data']
         def mock_print_drums_full(*args):
             print('called MedModule.print_drums_full with args', args)
+            return ['drums', 'full']
         def mock_print_inst(*args):
             print('called MedModule.print_instrument with args', args)
+            return ['inst', 'data']
         def mock_print_inst_full(*args):
             print('called MedModule.print_instrument_full with args', args)
+            return ['inst', 'full']
         def mock_print_all_full(*args, **kwargs):
             print('called MedModule.print_all_instruments_full with args', args, kwargs)
+            return ['all', 'data']
         monkeypatch.setattr(testee.shared, 'split_up_instruments', mock_split)
         mainapp = MockReader()
         testobj = self.setup_testobj(monkeypatch, capsys)
         testobj.build_pattern_and_playseq_data = mock_build
         testobj.print_general_data = mock_print_gen
-        testobj.prepare_print_instruments = mock_print_prep_inst
-        testobj.prepare_print_drums = mock_print_prep_drums
+        testobj.prepare_print_instruments = mock_prep_inst
+        testobj.prepare_print_drums = mock_prep_drums
         testobj.print_drums = mock_print_drums
         testobj.print_drums_full = mock_print_drums_full
         testobj.print_instrument = mock_print_inst
         testobj.print_instrument_full = mock_print_inst_full
         testobj.print_all_instruments_full = mock_print_all_full
         testobj.samplenames = [(1, 'aaa'), (2, 'bbb')]
-        testobj.process(mainapp, {'continuous': False, 'single_file': True})
+        options = {'continuous': False, 'single_file': True, 'to_screen': False}
+        testobj.process(mainapp, options)
+        assert (tmp_path / 'genfile').read_text() == 'gen\ndata\nall\ndata\n'
         assert capsys.readouterr().out == (
                 f"called shared.split_up_instruments with args {mainapp} ['aaa', 'bbb']\n"
                 "called MedModule.build_pattern_and_playseq_data with args"
                 " [(1, 'aaa'), (2, 'bbb')] []\n"
                 "called MedModule.prepare_print_instruments with args ([(1, 'aaa'), (2, 'bbb')],)\n"
                 "called MedModule.prepare_print_drums with args ('',)\n"
-                "called ReaderApp.get_general_filename\n"
-                "called MedModule.print_general_data with args"
-                f" (['instruments'], False, <_io.TextIOWrapper name='{tmp_path}/genfile'"
-                " mode='w' encoding='UTF-8'>) {}\n"
+                "called MedModule.print_general_data with args (['instruments'], False) {}\n"
                 "called ReaderApp.get_general_filename\n"
                 "called MedModule.print_all_instruments_full with args"
-                " ([(1, 'aaa'), (2, 'bbb')], '', {'continuous': False, 'single_file': True},"
-                f" <_io.TextIOWrapper name='{tmp_path}/genfile' mode='a' encoding='UTF-8'>) {{}}\n")
-        testobj.process(mainapp, {'continuous': True, 'single_file': False})
+                f" ([(1, 'aaa'), (2, 'bbb')], '', {options}) {{}}\n"
+                "called ReaderApp.get_general_filename\n")
+        options['continuous'] = True
+        options['single_file'] = False
+        testobj.process(mainapp, options)
+        assert (tmp_path / 'genfile').read_text() == 'gen\ndata\n'
+        assert (tmp_path / 'aaafile').read_text() == 'inst\nfull\n'
+        assert (tmp_path / 'bbbfile').read_text() == 'inst\nfull\n'
         assert capsys.readouterr().out == (
                 f"called shared.split_up_instruments with args {mainapp} ['aaa', 'bbb']\n"
                 "called MedModule.build_pattern_and_playseq_data with args"
                 " [(1, 'aaa'), (2, 'bbb')] []\n"
                 "called MedModule.prepare_print_instruments with args ([(1, 'aaa'), (2, 'bbb')],)\n"
                 "called MedModule.prepare_print_drums with args ('',)\n"
+                "called MedModule.print_general_data with args (['instruments'], True) {}\n"
                 "called ReaderApp.get_general_filename\n"
-                "called MedModule.print_general_data with args (['instruments'], True,"
-                f" <_io.TextIOWrapper name='{tmp_path}/genfile' mode='w' encoding='UTF-8'>) {{}}\n"
+                f"called MedModule.print_instrument_full with args ('aaa', {options})\n"
                 "called ReaderApp.get_instrument_filename with arg 'aaa'\n"
-                "called MedModule.print_instrument_full with args"
-                " ('aaa', {'continuous': True, 'single_file': False},"
-                f" <_io.TextIOWrapper name='{tmp_path}/aaafile' mode='w' encoding='UTF-8'>)\n"
-                "called ReaderApp.get_instrument_filename with arg 'bbb'\n"
-                "called MedModule.print_instrument_full with args"
-                " ('bbb', {'continuous': True, 'single_file': False},"
-                f" <_io.TextIOWrapper name='{tmp_path}/bbbfile' mode='w' encoding='UTF-8'>)\n")
+                f"called MedModule.print_instrument_full with args ('bbb', {options})\n"
+                "called ReaderApp.get_instrument_filename with arg 'bbb'\n")
         testobj.samplenames = [(1, 'aaa'), (2, 'bbb'), (3, 'xxx'), (4, 'yyy'), (5, 'xxx+yyy'),
                                (6, 'zzz')]
         monkeypatch.setattr(testee.shared, 'split_up_instruments', mock_split_2)
-        testobj.process(mainapp, {'continuous': True, 'single_file': False})
+        testobj.process(mainapp, options)
+        assert (tmp_path / 'genfile').read_text() == 'gen\ndata\n'
+        assert (tmp_path / 'aaafile').read_text() == 'inst\nfull\n'
+        assert (tmp_path / 'bbbfile').read_text() == 'inst\nfull\n'
         assert capsys.readouterr().out == (
                 "called shared.split_up_instruments with args"
                 f" {mainapp} ['aaa', 'bbb', 'xxx', 'yyy', 'xxx+yyy', 'zzz']\n"
@@ -393,22 +398,20 @@ class TestMedModule:
                 " [(1, 'aaa'), (2, 'bbb')] [(3, 'xxx'), (4, 'yyy'), (5, 'xxx+yyy'), (6, 'zzz')]\n"
                 "called MedModule.prepare_print_instruments with args ([(1, 'aaa'), (2, 'bbb')],)\n"
                 "called MedModule.prepare_print_drums with args ('xyz',)\n"
+                "called MedModule.print_general_data with args (['instruments'], True) {}\n"
                 "called ReaderApp.get_general_filename\n"
-                "called MedModule.print_general_data with args (['instruments'], True,"
-                f" <_io.TextIOWrapper name='{tmp_path}/genfile' mode='w' encoding='UTF-8'>) {{}}\n"
+                f"called MedModule.print_drums_full with args ('xyz', {options})\n"
                 "called ReaderApp.get_drums_filename\n"
-                "called MedModule.print_drums_full with args"
-                " ('xyz', {'continuous': True, 'single_file': False},"
-                f" <_io.TextIOWrapper name='{tmp_path}/drumsfile' mode='w' encoding='UTF-8'>)\n"
+                f"called MedModule.print_instrument_full with args ('aaa', {options})\n"
                 "called ReaderApp.get_instrument_filename with arg 'aaa'\n"
-                "called MedModule.print_instrument_full with args"
-                " ('aaa', {'continuous': True, 'single_file': False},"
-                f" <_io.TextIOWrapper name='{tmp_path}/aaafile' mode='w' encoding='UTF-8'>)\n"
-                "called ReaderApp.get_instrument_filename with arg 'bbb'\n"
-                "called MedModule.print_instrument_full with args"
-                " ('bbb', {'continuous': True, 'single_file': False},"
-                f" <_io.TextIOWrapper name='{tmp_path}/bbbfile' mode='w' encoding='UTF-8'>)\n")
-        testobj.process(mainapp, {'continuous': False, 'single_file': False})
+                f"called MedModule.print_instrument_full with args ('bbb', {options})\n"
+                "called ReaderApp.get_instrument_filename with arg 'bbb'\n")
+        options['continuous'] = False
+        testobj.process(mainapp, options)
+        assert (tmp_path / 'genfile').read_text() == 'gen\ndata\n'
+        assert (tmp_path / 'drumsfile').read_text() == 'drums\ndata\n'
+        assert (tmp_path / 'aaafile').read_text() == 'inst\ndata\n'
+        assert (tmp_path / 'bbbfile').read_text() == 'inst\ndata\n'
         assert capsys.readouterr().out == (
                 "called shared.split_up_instruments with args"
                 f" {mainapp} ['aaa', 'bbb', 'xxx', 'yyy', 'xxx+yyy', 'zzz']\n"
@@ -416,20 +419,79 @@ class TestMedModule:
                 " [(1, 'aaa'), (2, 'bbb')] [(3, 'xxx'), (4, 'yyy'), (5, 'xxx+yyy'), (6, 'zzz')]\n"
                 "called MedModule.prepare_print_instruments with args ([(1, 'aaa'), (2, 'bbb')],)\n"
                 "called MedModule.prepare_print_drums with args ('xyz',)\n"
+                "called MedModule.print_general_data with args (['instruments'], False) {}\n"
                 "called ReaderApp.get_general_filename\n"
-                "called MedModule.print_general_data with args (['instruments'], False,"
-                f" <_io.TextIOWrapper name='{tmp_path}/genfile' mode='w' encoding='UTF-8'>) {{}}\n"
+                "called MedModule.print_drums with args ('xyz',)\n"
                 "called ReaderApp.get_drums_filename\n"
-                "called MedModule.print_drums with args ('xyz',"
-                f" <_io.TextIOWrapper name='{tmp_path}/drumsfile' mode='w' encoding='UTF-8'>)\n"
+                "called MedModule.print_instrument with args (1,)\n"
                 "called ReaderApp.get_instrument_filename with arg 'aaa'\n"
-                "called MedModule.print_instrument with args"
-                f" (1, <_io.TextIOWrapper name='{tmp_path}/aaafile' mode='w' encoding='UTF-8'>)\n"
-                "called ReaderApp.get_instrument_filename with arg 'bbb'\n"
-                "called MedModule.print_instrument with args"
-                f" (2, <_io.TextIOWrapper name='{tmp_path}/bbbfile' mode='w' encoding='UTF-8'>)\n")
+                "called MedModule.print_instrument with args (2,)\n"
+                "called ReaderApp.get_instrument_filename with arg 'bbb'\n")
+        options['to_screen'] = True
+        options['single_file'] = True
+        testobj.samplenames = [(1, 'aaa'), (2, 'bbb')]
+        monkeypatch.setattr(testee.shared, 'split_up_instruments', mock_split)
+        assert testobj.process(mainapp, options) == ([('General', ['gen', 'data', 'all', 'data'])],
+                                                     [])
+        assert capsys.readouterr().out == (
+                f"called shared.split_up_instruments with args {mainapp} ['aaa', 'bbb']\n"
+                "called MedModule.build_pattern_and_playseq_data with args"
+                " [(1, 'aaa'), (2, 'bbb')] []\n"
+                "called MedModule.prepare_print_instruments with args ([(1, 'aaa'), (2, 'bbb')],)\n"
+                "called MedModule.prepare_print_drums with args ('',)\n"
+                "called MedModule.print_general_data with args (['instruments'], False) {}\n"
+                "called MedModule.print_all_instruments_full with args"
+                f" ([(1, 'aaa'), (2, 'bbb')], '', {options}) {{}}\n")
+        options['continuous'] = True
+        options['single_file'] = False
+        assert testobj.process(mainapp, options) == ([('General', ['gen', 'data']),
+                                                      ('aaa', ['inst', 'full']),
+                                                      ('bbb', ['inst', 'full'])], [])
+        assert capsys.readouterr().out == (
+                f"called shared.split_up_instruments with args {mainapp} ['aaa', 'bbb']\n"
+                "called MedModule.build_pattern_and_playseq_data with args"
+                " [(1, 'aaa'), (2, 'bbb')] []\n"
+                "called MedModule.prepare_print_instruments with args ([(1, 'aaa'), (2, 'bbb')],)\n"
+                "called MedModule.prepare_print_drums with args ('',)\n"
+                "called MedModule.print_general_data with args (['instruments'], True) {}\n"
+                f"called MedModule.print_instrument_full with args ('aaa', {options})\n"
+                f"called MedModule.print_instrument_full with args ('bbb', {options})\n")
+        testobj.samplenames = [(1, 'aaa'), (2, 'bbb'), (3, 'xxx'), (4, 'yyy'), (5, 'xxx+yyy'),
+                               (6, 'zzz')]
+        monkeypatch.setattr(testee.shared, 'split_up_instruments', mock_split_2)
+        assert testobj.process(mainapp, options) == ([('General', ['gen', 'data']),
+                                                      ('Drums', ['drums', 'full']),
+                                                      ('aaa', ['inst', 'full']),
+                                                      ('bbb', ['inst', 'full'])], [])
+        assert capsys.readouterr().out == (
+                "called shared.split_up_instruments with args"
+                f" {mainapp} ['aaa', 'bbb', 'xxx', 'yyy', 'xxx+yyy', 'zzz']\n"
+                "called MedModule.build_pattern_and_playseq_data with args"
+                " [(1, 'aaa'), (2, 'bbb')] [(3, 'xxx'), (4, 'yyy'), (5, 'xxx+yyy'), (6, 'zzz')]\n"
+                "called MedModule.prepare_print_instruments with args ([(1, 'aaa'), (2, 'bbb')],)\n"
+                "called MedModule.prepare_print_drums with args ('xyz',)\n"
+                "called MedModule.print_general_data with args (['instruments'], True) {}\n"
+                f"called MedModule.print_drums_full with args ('xyz', {options})\n"
+                f"called MedModule.print_instrument_full with args ('aaa', {options})\n"
+                f"called MedModule.print_instrument_full with args ('bbb', {options})\n")
+        options['continuous'] = False
+        assert testobj.process(mainapp, options) == ([('General', ['gen', 'data']),
+                                                      ('Drums', ['drums', 'data']),
+                                                      ('aaa', ['inst', 'data']),
+                                                      ('bbb', ['inst', 'data'])], [])
+        assert capsys.readouterr().out == (
+                "called shared.split_up_instruments with args"
+                f" {mainapp} ['aaa', 'bbb', 'xxx', 'yyy', 'xxx+yyy', 'zzz']\n"
+                "called MedModule.build_pattern_and_playseq_data with args"
+                " [(1, 'aaa'), (2, 'bbb')] [(3, 'xxx'), (4, 'yyy'), (5, 'xxx+yyy'), (6, 'zzz')]\n"
+                "called MedModule.prepare_print_instruments with args ([(1, 'aaa'), (2, 'bbb')],)\n"
+                "called MedModule.prepare_print_drums with args ('xyz',)\n"
+                "called MedModule.print_general_data with args (['instruments'], False) {}\n"
+                "called MedModule.print_drums with args ('xyz',)\n"
+                "called MedModule.print_instrument with args (1,)\n"
+                "called MedModule.print_instrument with args (2,)\n")
 
-    def test_build_pattern_and_playseq_data(self, monkeypatch, capsys, tmp_path):
+    def test_build_pattern_and_playseq_data(self, monkeypatch, capsys):
         """unittest for MedModule.build_pattern_and_playseq_data
         """
         def mock_add(*args):
@@ -595,7 +657,6 @@ class TestMedModule:
         testobj.all_pattern_lengths = [4, 4, 4]
         testobj.pattern_data = {}
         testobj.playseqs_per_inst = {}
-        instlist = ['aaa', 'bbb']
         testobj.prepare_print_instruments([])
         assert testobj.all_note_tracks == {}
         assert testobj.all_notes == {}
@@ -607,12 +668,6 @@ class TestMedModule:
         assert testobj.all_notes == {0: [], 1: []}
         assert capsys.readouterr().out == ""
         testobj.playseqs_per_inst = {1: [1, 2, -1, 3], 2: [-1, 1, 2, 3]}
-        # testobj.pattern_data = {1: {0: {'len': 4, 12: [0, 2], 16: [3]},
-        #                             1: {'len': 4, 12: [], 16: [1, 3]},
-        #                             2: {'len': 4, 12: [0, 1, 2, 3], 16: []}},
-        #                         2: {0: {'len': 4, 12: [0, 2], 16: [3]},
-        #                             1: {'len': 4, 12: [], 16: [1, 3]},
-        #                             2: {'len': 4, 12: [0, 1, 2, 3], 16: []}}}
         testobj.pattern_data = {1: [{'len': 4, 12: [0, 2], 16: [3]},
                                     {'len': 4, 12: [], 16: [1, 3]},
                                     {'len': 4, 12: [0, 1, 2, 3], 16: []}],
@@ -632,7 +687,7 @@ class TestMedModule:
         assert testobj.all_notes == {0: [16, 12], 1: [16, 12]}
         assert capsys.readouterr().out == ""
 
-    def test_print_general_data(self, monkeypatch, capsys, tmp_path):
+    def test_print_general_data(self, monkeypatch, capsys):
         """unittest for MedModule.print_general_data
         """
         def mock_build_header(*args):
@@ -652,39 +707,24 @@ class TestMedModule:
         testobj.songdesc = 'yyy'
         testobj.playseq = [1, 2, 3, 4]
         testobj.playseqs_per_inst = {0: 'pattern', 1: 'pattern', 2: []}
-        testobj.print_general_data([(1, 'aaa'), (2, 'bbb')])
+        assert testobj.print_general_data([(1, 'aaa'), (2, 'bbb')]) == [
+                'header', 'inst', 'list',
+                'Patterns per instrument:', '', 'patt', 'list', 'patt', 'list']
         assert capsys.readouterr().out == (
                 "called shared.build_header with args ('module', 'xxx', 'yyy')\n"
                 "called shared.build_inst_list with args ([(1, 'aaa'), (2, 'bbb')],)\n"
                 "called shared.build_patt_list with args (1, 'aaa', 'pattern')\n"
                 "called shared.build_patt_list with args (2, 'bbb', [])\n")
-        # waarom pakt dit de output niet ook op?
-        # header
-        # inst
-        # list
-        # Patterns per instrument:
-        #
-        # patt
-        # list
-        # patt
-        # list
-        outfile = tmp_path / 'outfile'
-        with outfile.open('w') as out:
-            testobj.print_general_data([], full=True, _out=out)
-        assert outfile.read_text() == ("header\ninst\nlist\n")
+        assert testobj.print_general_data([], full=True) == ['header', 'inst', 'list']
         assert capsys.readouterr().out == (
                 "called shared.build_header with args ('module', 'xxx', 'yyy')\n"
                 # "called shared.build_inst_list with args ([(1, 'aaa'), (2, 'bbb')],)\n")
                 "called shared.build_inst_list with args ([],)\n")
         testobj.samplenames = [(1, 'aaa'), (2, 'bbb'), (3, 'ccc'), (4, 'ddd')]
         testobj.playseqs_per_inst = {0: 'pattern', 1: [], 'drums': 'pattern'}
-        with outfile.open('w') as out:
-            testobj.print_general_data([(0, 'aaa'), (1, 'bbb'), (2, 'zzz')], _out=out)
-        assert outfile.read_text() == ("header\ninst\nlist\n"
-                                       "Patterns per instrument:\n\n"
-                                       "patt\nlist\n"
-                                       "patt\nlist\n"
-                                       "patt\nlist\n")
+        assert testobj.print_general_data([(0, 'aaa'), (1, 'bbb'), (2, 'zzz')]) == [
+                'header', 'inst', 'list',
+                'Patterns per instrument:', '', 'patt', 'list', 'patt', 'list', 'patt', 'list']
         assert capsys.readouterr().out == (
                 "called shared.build_header with args ('module', 'xxx', 'yyy')\n"
                 "called shared.build_inst_list with args ([(0, 'aaa'), (1, 'bbb'), (2, 'zzz')],)\n"
@@ -692,175 +732,118 @@ class TestMedModule:
                 "called shared.build_patt_list with args (1, 'bbb', [])\n"
                 "called shared.build_patt_list with args ('', 'Drums', 'pattern')\n")
 
-    def test_print_drums(self, monkeypatch, capsys, tmp_path):
+    def test_print_drums(self, monkeypatch, capsys):
         """unittest for MedModule.print_drums
         """
-        outfile = tmp_path / 'outfile'
         testobj = self.setup_testobj(monkeypatch, capsys)
-        testobj.pattern_data = {'drums':  [{'len': 4, 'x': [0, 1], 'y': [0, 1, 2, 3]},
-                                           {'len': 4, 'x': [0, 2], 'y': [0, 1, 2, 3]}]}
-        testobj.print_drums('xy')
-        # de op deze manier geredirecte uitvoer wordt helaas niet meegecaptured
-        assert capsys.readouterr().out == ""
-        with outfile.open('w') as out:
-            testobj.print_drums('xy', _out=out)
-        assert outfile.read_text() == ("pattern  1:\n"
-                                       "            xx..\n"
-                                       "            yyyy\n\n"
-                                       "pattern  2:\n"
-                                       "            x.x.\n"
-                                       "            yyyy\n\n")
+        testobj.pattern_data = {'drums': [{'len': 4, 'x': [0, 1], 'y': [0, 1, 2, 3]},
+                                          {'len': 4, 'x': [0, 2], 'y': [0, 1, 2, 3]}]}
+        assert testobj.print_drums('xy') == ["pattern  1:",
+                                             "           xx..",
+                                             "           yyyy", "",
+                                             "pattern  2:",
+                                             "           x.x.",
+                                             "           yyyy", ""]
         assert capsys.readouterr().out == ""
 
-    def test_print_instrument(self, monkeypatch, capsys, tmp_path):
+    def test_print_instrument(self, monkeypatch, capsys):
         """unittest for MedModule.print_instrument
         """
-        outfile = tmp_path / 'outfile'
         testobj = self.setup_testobj(monkeypatch, capsys)
         testobj.pattern_data = {1: []}
-        testobj.print_instrument(1)
-        # de op deze manier geredirecte uitvoer wordt helaas niet meegecaptured
+        assert testobj.print_instrument(1) == []
         assert capsys.readouterr().out == ""
         testobj.pattern_data = {1: [{'len': 4}]}
-        with outfile.open('w') as out:
-            testobj.print_instrument(1, _out=out)
+        assert testobj.print_instrument(1) == ['pattern  1:', '']
         assert capsys.readouterr().out == ""
         testobj.pattern_data = {1: [{'len': 4, 1: []}]}
-        with outfile.open('w') as out:
-            testobj.print_instrument(1, _out=out)
+        assert testobj.print_instrument(1) == ['pattern  1:', '']
         assert capsys.readouterr().out == ""
         testobj.pattern_data = {1: [{'len': 4, 1: [0, 2], 2: [1, 3]},
                                     {'len': 4, 1: [1, 2], 3: [0, 3]}],
                                 2: [{'len': 4, 1: [0, 2], 2: [1, 3]},
                                     {'len': 4, 1: [1, 2], 3: [0, 3]}]}
-        with outfile.open('w') as out:
-            testobj.print_instrument(2, _out=out)
-        assert outfile.read_text() == ("pattern  1:\n"
-                                       "            ... C#3 ... C#3\n"
-                                       "            C 3 ... C 3 ...\n\n"
-                                       "pattern  2:\n"
-                                       "            D 3 ... ... D 3\n"
-                                       "            ... C 3 C 3 ...\n\n")
+        assert testobj.print_instrument(2) == ["pattern  1:",
+                                               "            ... C#3 ... C#3",
+                                               "            C 3 ... C 3 ...", "",
+                                               "pattern  2:",
+                                               "            D 3 ... ... D 3",
+                                               "            ... C 3 C 3 ...", ""]
         assert capsys.readouterr().out == ""
 
-    def test_print_drums_full(self, monkeypatch, capsys, tmp_path):
+    def test_print_drums_full(self, monkeypatch, capsys):
         """unittest for MedModule.print_drums_full
         """
         def mock_print(*args):
             print('called shared.print_or_crop with args', args)
-            return True
+            return 'xxx'
         def mock_print_2(*args):
             print('called shared.print_or_crop with args', args)
-            return False
+            return ''
         monkeypatch.setattr(testee.shared, 'print_or_crop', mock_print)
-        outfile = tmp_path / 'outfile'
         testobj = self.setup_testobj(monkeypatch, capsys)
         opts = {'max_events': 4, 'short_format': False, 'crop_empty': False}
         printseq = 'xy'
         testobj.all_pattern_lengths = []
         testobj.all_drum_tracks = []
-        testobj.print_drums_full(printseq, opts)
-        # de op deze manier geredirecte uitvoer wordt helaas niet meegecaptured
+        assert testobj.print_drums_full(printseq, opts) == []
         assert capsys.readouterr().out == ''
-        with outfile.open('w') as out:
-            testobj.print_drums_full(printseq, opts, _out=out)
-        assert outfile.read_text() == ''
-        assert capsys.readouterr().out == ("")
         testobj.all_pattern_lengths = [3, 3, 3]
         testobj.all_drum_tracks = {'x': [], 'y': []}
         opts = {'max_events': 4, 'short_format': True, 'crop_empty': False}
-        with outfile.open('w') as out:
-            testobj.print_drums_full('', opts, _out=out)
-        assert outfile.read_text() == ".\n\n.\n\n"
+        assert testobj.print_drums_full('', opts) == ['.', '', '.', '']
         assert capsys.readouterr().out == ""
-        # with outfile.open('w') as out:
-        #     testobj.print_drums_full(printseq, opts, _out=out)
-        # assert outfile.read_text() == ".\n\n.\n\n"
-        # assert capsys.readouterr().out == (
-        #         "called shared.print_or_crop with args ('', '........', True)\n"
-        #         "called shared.print_or_crop with args ('', '........', True)\n"
-        #         "called shared.print_or_crop with args ('', '.', True)\n"
-        #         "called shared.print_or_crop with args ('', '.', True)\n")
         testobj.all_drum_tracks = {'x': ['x', ' ', 'x', 'x', ' ', 'x', ' ', 'x', ' '],
                                    'y': [' ', 'y', ' ', 'y', ' ', 'y', ' ', 'y', 'y']}
-        with outfile.open('w') as out:
-            testobj.print_drums_full(printseq, opts, _out=out)
-        assert outfile.read_text() == "\n\n"
+        assert testobj.print_drums_full(printseq, opts) == ['xxx', 'xxx', '', 'xxx', 'xxx', '']
         assert capsys.readouterr().out == (
-                "called shared.print_or_crop with args ('x xx x x', '........', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args (' y y y y', '........', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args (' ', '.', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('y', '.', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                )
+                "called shared.print_or_crop with args ('x xx x x', '........', False)\n"
+                "called shared.print_or_crop with args (' y y y y', '........', False)\n"
+                "called shared.print_or_crop with args (' ', '.', False)\n"
+                "called shared.print_or_crop with args ('y', '.', False)\n")
         opts = {'max_events': 4, 'short_format': False, 'crop_empty': True}
-        with outfile.open('w') as out:
-            testobj.print_drums_full(printseq, opts, _out=out)
-        assert outfile.read_text() == "\n\n\n"
+        assert testobj.print_drums_full(printseq, opts) == ['xxx', 'xxx', '', 'xxx', 'xxx', '',
+                                                            'xxx', 'xxx', '']
         assert capsys.readouterr().out == (
-                "called shared.print_or_crop with args ('x       x   x', '.   .   .   .', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('    y       y', '.   .   .   .', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('    x       x', '.   .   .   .', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('    y       y', '.   .   .   .', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args (' ', '.', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('y', '.', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n")
+                "called shared.print_or_crop with args ('x       x   x', '.   .   .   .', True)\n"
+                "called shared.print_or_crop with args ('    y       y', '.   .   .   .', True)\n"
+                "called shared.print_or_crop with args ('    x       x', '.   .   .   .', True)\n"
+                "called shared.print_or_crop with args ('    y       y', '.   .   .   .', True)\n"
+                "called shared.print_or_crop with args (' ', '.', True)\n"
+                "called shared.print_or_crop with args ('y', '.', True)\n")
         monkeypatch.setattr(testee.shared, 'print_or_crop', mock_print_2)
-        with outfile.open('w') as out:
-            testobj.print_drums_full(printseq, opts, _out=out)
-        assert outfile.read_text() == ".\n\n.\n\n.\n\n"
+        assert testobj.print_drums_full(printseq, opts) == ['.', '', '.', '', '.', '']
         assert capsys.readouterr().out == (
-                "called shared.print_or_crop with args ('x       x   x', '.   .   .   .', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('    y       y', '.   .   .   .', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('    x       x', '.   .   .   .', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('    y       y', '.   .   .   .', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args (' ', '.', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('y', '.', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n")
+                "called shared.print_or_crop with args ('x       x   x', '.   .   .   .', True)\n"
+                "called shared.print_or_crop with args ('    y       y', '.   .   .   .', True)\n"
+                "called shared.print_or_crop with args ('    x       x', '.   .   .   .', True)\n"
+                "called shared.print_or_crop with args ('    y       y', '.   .   .   .', True)\n"
+                "called shared.print_or_crop with args (' ', '.', True)\n"
+                "called shared.print_or_crop with args ('y', '.', True)\n")
 
-    def test_print_instrument_full(self, monkeypatch, capsys, tmp_path):
+    def test_print_instrument_full(self, monkeypatch, capsys):
         """unittest for MedModule.print_instrument_full
         """
         def mock_print(*args):
             print('called shared.print_or_crop with args', args)
-            return True
+            return 'qqq'
         def mock_print_2(*args):
             print('called shared.print_or_crop with args', args)
-            return False
+            return ''
         monkeypatch.setattr(testee.shared, 'print_or_crop', mock_print)
-        outfile = tmp_path / 'outfile'
         testobj = self.setup_testobj(monkeypatch, capsys)
         testobj.all_pattern_lengths = []
         testobj.all_note_tracks = {}
         testobj.all_notes = {}
         opts = {'max_events': 4, 'crop_empty': False}
         sample = 'xxx'
-        testobj.print_instrument_full(sample, opts)
-        # de op deze manier geredirecte uitvoer wordt helaas niet meegecaptured
-        assert capsys.readouterr().out == ("")
-        with outfile.open('w') as out:
-            testobj.print_instrument_full(sample, opts, _out=out)
-        assert outfile.read_text() == ("")
+        assert testobj.print_instrument_full(sample, opts) == []
         assert capsys.readouterr().out == ("")
         testobj.all_pattern_lengths = [4, 4, 4, 4]
-        testobj.all_note_tracks = {'xxx': {}, 'yyy': {} }
+        testobj.all_note_tracks = {'xxx': {}, 'yyy': {}}
         testobj.all_notes = {'xxx': [], 'yyy': []}
-        with outfile.open('w') as out:
-            testobj.print_instrument_full(sample, opts, _out=out)
-        assert outfile.read_text() == "...\n\n...\n\n...\n\n...\n\n"
+        assert testobj.print_instrument_full(sample, opts) == ["...", "", "...", "",
+                                                               "...", "", "...", ""]
         assert capsys.readouterr().out == ("")
 
         testobj.all_note_tracks = {
@@ -873,96 +856,63 @@ class TestMedModule:
                         12: ['...', '...', '...', '...', 'B 3', '...', 'B 3', '...',
                              '...', '...', '...', '...', 'B 3', 'B 3', 'B 3', 'B 3']}}
         testobj.all_notes = {'xxx': [16, 12], 'yyy': [16, 12]}
-        with outfile.open('w') as out:
-            testobj.print_instrument_full(sample, opts, _out=out)
-        assert outfile.read_text() == "\n\n\n\n"
+        assert testobj.print_instrument_full(sample, opts) == ["qqq", "qqq", "",
+                                                               "qqq", "qqq", "",
+                                                               "qqq", "qqq", "",
+                                                               "qqq", "qqq", ""]
         assert capsys.readouterr().out == (
-                "called shared.print_or_crop with args ('... ... ... D#4', '... ... ... ...', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('B 3 ... B 3 ...', '... ... ... ...', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('... D#4 ... D#4', '... ... ... ...', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('... ... ... ...', '... ... ... ...', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('... ... ... ...', '... ... ... ...', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('... ... ... ...', '... ... ... ...', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('... ... ... ...', '... ... ... ...', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('B 3 B 3 B 3 B 3', '... ... ... ...', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n")
+            "called shared.print_or_crop with args ('... ... ... D#4', '... ... ... ...', False)\n"
+            "called shared.print_or_crop with args ('B 3 ... B 3 ...', '... ... ... ...', False)\n"
+            "called shared.print_or_crop with args ('... D#4 ... D#4', '... ... ... ...', False)\n"
+            "called shared.print_or_crop with args ('... ... ... ...', '... ... ... ...', False)\n"
+            "called shared.print_or_crop with args ('... ... ... ...', '... ... ... ...', False)\n"
+            "called shared.print_or_crop with args ('... ... ... ...', '... ... ... ...', False)\n"
+            "called shared.print_or_crop with args ('... ... ... ...', '... ... ... ...', False)\n"
+            "called shared.print_or_crop with args ('B 3 B 3 B 3 B 3', '... ... ... ...', False)\n")
         opts = {'max_events': 3, 'crop_empty': True}
-        with outfile.open('w') as out:
-            testobj.print_instrument_full(sample, opts, _out=out)
-        assert outfile.read_text() == "\n\n\n\n\n\n"
+        assert testobj.print_instrument_full(sample, opts) == ['qqq', 'qqq', '', 'qqq', 'qqq', '',
+                                                               'qqq', 'qqq', '', 'qqq', 'qqq', '',
+                                                               'qqq', 'qqq', '', 'qqq', 'qqq', '']
         assert capsys.readouterr().out == (
-                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('B 3 ... B 3', '... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('D#4 ... D#4', '... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('... D#4 ...', '... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('B 3 B 3 B 3', '... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('...', '...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('B 3', '...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n")
+                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True)\n"
+                "called shared.print_or_crop with args ('B 3 ... B 3', '... ... ...', True)\n"
+                "called shared.print_or_crop with args ('D#4 ... D#4', '... ... ...', True)\n"
+                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True)\n"
+                "called shared.print_or_crop with args ('... D#4 ...', '... ... ...', True)\n"
+                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True)\n"
+                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True)\n"
+                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True)\n"
+                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True)\n"
+                "called shared.print_or_crop with args ('B 3 B 3 B 3', '... ... ...', True)\n"
+                "called shared.print_or_crop with args ('...', '...', True)\n"
+                "called shared.print_or_crop with args ('B 3', '...', True)\n")
         monkeypatch.setattr(testee.shared, 'print_or_crop', mock_print_2)
-        with outfile.open('w') as out:
-            testobj.print_instrument_full(sample, opts, _out=out)
-        assert outfile.read_text() == "...\n\n...\n\n...\n\n...\n\n...\n\n...\n\n"
+        assert testobj.print_instrument_full(sample, opts) == ["...", "", "...", "", "...", "",
+                                                               "...", "", "...", "", "...", ""]
         assert capsys.readouterr().out == (
-                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('B 3 ... B 3', '... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('D#4 ... D#4', '... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('... D#4 ...', '... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('B 3 B 3 B 3', '... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('...', '...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('B 3', '...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n")
+                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True)\n"
+                "called shared.print_or_crop with args ('B 3 ... B 3', '... ... ...', True)\n"
+                "called shared.print_or_crop with args ('D#4 ... D#4', '... ... ...', True)\n"
+                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True)\n"
+                "called shared.print_or_crop with args ('... D#4 ...', '... ... ...', True)\n"
+                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True)\n"
+                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True)\n"
+                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True)\n"
+                "called shared.print_or_crop with args ('... ... ...', '... ... ...', True)\n"
+                "called shared.print_or_crop with args ('B 3 B 3 B 3', '... ... ...', True)\n"
+                "called shared.print_or_crop with args ('...', '...', True)\n"
+                "called shared.print_or_crop with args ('B 3', '...', True)\n")
 
-    def test_print_all_instruments_full(self, monkeypatch, capsys, tmp_path):
+    def test_print_all_instruments_full(self, monkeypatch, capsys):
         """unittest for MedModule.print_all_instruments_full
         """
         def mock_print(*args):
             print('called shared.print_or_crop with args', args)
-            return True
+            return 'qqq'
         def mock_print_2(*args):
             print('called shared.print_or_crop with args', args)
-            return False
+            return ''
         monkeypatch.setattr(testee.shared, 'print_or_crop', mock_print)
-        outfile = tmp_path / 'outfile'
         testobj = self.setup_testobj(monkeypatch, capsys)
         testobj.all_pattern_lengths = []
         testobj.all_drum_tracks = {}
@@ -971,36 +921,24 @@ class TestMedModule:
         opts = {'max_events': 4, 'short_format': False, 'crop_empty': False}
         instlist = [(1, 'xxx'), (2, 'yyy')]
         printseq = 'xy'
-        testobj.print_all_instruments_full(instlist, printseq, opts)
-        # de op deze manier geredirecte uitvoer wordt helaas niet meegecaptured
-        assert capsys.readouterr().out == ("")
-        with outfile.open('w') as out:
-            testobj.print_all_instruments_full(instlist, printseq, opts, _out=out)
-        assert outfile.read_text() == ("")
+        assert testobj.print_all_instruments_full(instlist, printseq, opts) == []
         assert capsys.readouterr().out == ("")
         testobj.all_pattern_lengths = [3, 3, 3]
         testobj.all_drum_tracks = {'x': [], 'y': []}
-        testobj.all_note_tracks = {'xxx': {}, 'yyy': {} }
+        testobj.all_note_tracks = {'xxx': {}, 'yyy': {}}
         testobj.all_notes = {'xxx': [], 'yyy': []}
         opts['short_format'] = True
-        with outfile.open('w') as out:
-            testobj.print_all_instruments_full(instlist, printseq, opts, _out=out)
-        assert outfile.read_text() == ("xxx:\n   ...\n\nyyy:\n   ...\n\ndrums:\n\n\n"
-                                       "xxx:\n   ...\n\nyyy:\n   ...\n\ndrums:\n\n\n"
-                                       "xxx:\n   ...\n\nyyy:\n   ...\n\ndrums:\n\n\n")
+        assert testobj.print_all_instruments_full(instlist, printseq, opts) == [
+                "xxx:", "  ... ", "", "yyy:", "  ... ", "", "drums:", "qqq", "qqq", "",
+                "xxx:", "  ... ", "", "yyy:", "  ... ", "", "drums:", "qqq", "qqq", "",
+                "xxx:", "  ... ", "", "yyy:", "  ... ", "", "drums:", "qqq", "qqq", ""]
         assert capsys.readouterr().out == (
-                "called shared.print_or_crop with args ('', '....', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('', '....', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('', '....', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('', '....', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('', '.', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('', '.', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n")
+                "called shared.print_or_crop with args ('', '....', False)\n"
+                "called shared.print_or_crop with args ('', '....', False)\n"
+                "called shared.print_or_crop with args ('', '....', False)\n"
+                "called shared.print_or_crop with args ('', '....', False)\n"
+                "called shared.print_or_crop with args ('', '.', False)\n"
+                "called shared.print_or_crop with args ('', '.', False)\n")
 
         testobj.all_drum_tracks = {'x': ['x', ' ', 'x', 'x', ' ', 'x', ' ', 'x', ' '],
                                    'y': [' ', 'y', ' ', 'y', ' ', 'y', ' ', 'y', 'y']}
@@ -1008,139 +946,82 @@ class TestMedModule:
                 'xxx': {16: ['...', '...', '...', 'D#4', '...', 'D#4', '...', 'D#4', '...'],
                         12: ['B 3', '...', 'B 3', '...', '...', '...', 'B 3', 'B 3', 'B 3']},
                 'yyy': {16: ['...', 'D#4', '...', '...', '...', '...', 'D#4', '...', 'D#4'],
-                        12: ['B 3', 'B 3', '...', 'B 3', 'B 3', '...' '...', '...', '...',]}}
+                        12: ['B 3', 'B 3', '...', 'B 3', 'B 3', '...', '...', '...', '...']}}
         testobj.all_notes = {'xxx': [16, 12], 'yyy': [16, 12]}
-        with outfile.open('w') as out:
-            testobj.print_all_instruments_full(instlist, printseq, opts, _out=out)
-        assert outfile.read_text() == ("xxx:\n\nyyy:\n\ndrums:\n\n\n"
-                                       "xxx:\n\nyyy:\n\ndrums:\n\n\n"
-                                       "xxx:\n\nyyy:\n\ndrums:\n\n\n")
+        assert testobj.print_all_instruments_full(instlist, printseq, opts) == [
+                "xxx:", "qqq", "qqq", "", "yyy:", "qqq", "qqq", "", "drums:", "qqq", "qqq", "",
+                "xxx:", "qqq", "qqq", "", "yyy:", "qqq", "qqq", "", "drums:", "qqq", "qqq", "",
+                "xxx:", "qqq", "qqq", "", "yyy:", "qqq", "qqq", "", "drums:", "qqq", "qqq", ""]
         assert capsys.readouterr().out == (
-                "called shared.print_or_crop with args ('... ... ... D#4', '... ... ... ...', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('B 3 ... B 3 ...', '... ... ... ...', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('... D#4 ... ...', '... ... ... ...', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('B 3 B 3 ... B 3', '... ... ... ...', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('x xx', '....', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args (' y y', '....', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('... D#4 ... D#4', '... ... ... ...', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('... ... B 3 B 3', '... ... ... ...', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('... ... D#4 ...', '... ... ... ...', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('B 3 ...... ... ...', '... ... ... ...', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args (' x x', '....', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args (' y y', '....', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('...', '...', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('B 3', '...', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('D#4', '...', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('', '...', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args (' ', '.', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('y', '.', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n")
+            "called shared.print_or_crop with args ('... ... ... D#4', '... ... ... ...', False)\n"
+            "called shared.print_or_crop with args ('B 3 ... B 3 ...', '... ... ... ...', False)\n"
+            "called shared.print_or_crop with args ('... D#4 ... ...', '... ... ... ...', False)\n"
+            "called shared.print_or_crop with args ('B 3 B 3 ... B 3', '... ... ... ...', False)\n"
+            "called shared.print_or_crop with args ('x xx', '....', False)\n"
+            "called shared.print_or_crop with args (' y y', '....', False)\n"
+            "called shared.print_or_crop with args ('... D#4 ... D#4', '... ... ... ...', False)\n"
+            "called shared.print_or_crop with args ('... ... B 3 B 3', '... ... ... ...', False)\n"
+            "called shared.print_or_crop with args ('... ... D#4 ...', '... ... ... ...', False)\n"
+            "called shared.print_or_crop with args ('B 3 ... ... ...', '... ... ... ...', False)\n"
+            "called shared.print_or_crop with args (' x x', '....', False)\n"
+            "called shared.print_or_crop with args (' y y', '....', False)\n"
+            "called shared.print_or_crop with args ('...', '...', False)\n"
+            "called shared.print_or_crop with args ('B 3', '...', False)\n"
+            "called shared.print_or_crop with args ('D#4', '...', False)\n"
+            "called shared.print_or_crop with args ('...', '...', False)\n"
+            "called shared.print_or_crop with args (' ', '.', False)\n"
+            "called shared.print_or_crop with args ('y', '.', False)\n")
 
         opts['short_format'] = False
         opts['crop_empty'] = True
-        with outfile.open('w') as out:
-            testobj.print_all_instruments_full(instlist, printseq, opts, _out=out)
-        assert outfile.read_text() == ("xxx:\n\nyyy:\n\ndrums:\n\n\n"
-                                       "xxx:\n\nyyy:\n\ndrums:\n\n\n"
-                                       "xxx:\n\nyyy:\n\ndrums:\n\n\n")
+        assert testobj.print_all_instruments_full(instlist, printseq, opts) == [
+            "xxx:", "qqq", "qqq", "", "yyy:", "qqq", "qqq", "", "drums:", "qqq", "qqq", "",
+            "xxx:", "qqq", "qqq", "", "yyy:", "qqq", "qqq", "", "drums:", "qqq", "qqq", "",
+            "xxx:", "qqq", "qqq", "", "yyy:", "qqq", "qqq", "", "drums:", "qqq", "qqq", ""]
         assert capsys.readouterr().out == (
-                "called shared.print_or_crop with args ('... ... ... D#4', '... ... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('B 3 ... B 3 ...', '... ... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('... D#4 ... ...', '... ... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('B 3 B 3 ... B 3', '... ... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('x       x   x', '.   .   .   .', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('    y       y', '.   .   .   .', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('... D#4 ... D#4', '... ... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('... ... B 3 B 3', '... ... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('... ... D#4 ...', '... ... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('B 3 ...... ... ...', '... ... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('    x       x', '.   .   .   .', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('    y       y', '.   .   .   .', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('...', '...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('B 3', '...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('D#4', '...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('', '...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args (' ', '.', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('y', '.', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n")
+            "called shared.print_or_crop with args ('... ... ... D#4', '... ... ... ...', True)\n"
+            "called shared.print_or_crop with args ('B 3 ... B 3 ...', '... ... ... ...', True)\n"
+            "called shared.print_or_crop with args ('... D#4 ... ...', '... ... ... ...', True)\n"
+            "called shared.print_or_crop with args ('B 3 B 3 ... B 3', '... ... ... ...', True)\n"
+            "called shared.print_or_crop with args ('x       x   x', '.   .   .   .', True)\n"
+            "called shared.print_or_crop with args ('    y       y', '.   .   .   .', True)\n"
+            "called shared.print_or_crop with args ('... D#4 ... D#4', '... ... ... ...', True)\n"
+            "called shared.print_or_crop with args ('... ... B 3 B 3', '... ... ... ...', True)\n"
+            "called shared.print_or_crop with args ('... ... D#4 ...', '... ... ... ...', True)\n"
+            "called shared.print_or_crop with args ('B 3 ... ... ...', '... ... ... ...', True)\n"
+            "called shared.print_or_crop with args ('    x       x', '.   .   .   .', True)\n"
+            "called shared.print_or_crop with args ('    y       y', '.   .   .   .', True)\n"
+            "called shared.print_or_crop with args ('...', '...', True)\n"
+            "called shared.print_or_crop with args ('B 3', '...', True)\n"
+            "called shared.print_or_crop with args ('D#4', '...', True)\n"
+            "called shared.print_or_crop with args ('...', '...', True)\n"
+            "called shared.print_or_crop with args (' ', '.', True)\n"
+            "called shared.print_or_crop with args ('y', '.', True)\n")
 
         monkeypatch.setattr(testee.shared, 'print_or_crop', mock_print_2)
-        with outfile.open('w') as out:
-            testobj.print_all_instruments_full(instlist, printseq, opts, _out=out)
-        assert outfile.read_text() == ("xxx:\n   ...\n\nyyy:\n   ...\n\ndrums:\n   .\n\n\n"
-                                       "xxx:\n   ...\n\nyyy:\n   ...\n\ndrums:\n   .\n\n\n"
-                                       "xxx:\n   ...\n\nyyy:\n   ...\n\ndrums:\n   .\n\n\n")
+        assert testobj.print_all_instruments_full(instlist, printseq, opts) == [
+            "xxx:", "  ... ", "", "yyy:", "  ... ", "", "drums:", "   .", "",
+            "xxx:", "  ... ", "", "yyy:", "  ... ", "", "drums:", "   .", "",
+            "xxx:", "  ... ", "", "yyy:", "  ... ", "", "drums:", "   .", ""]
         assert capsys.readouterr().out == (
-                "called shared.print_or_crop with args ('... ... ... D#4', '... ... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('B 3 ... B 3 ...', '... ... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('... D#4 ... ...', '... ... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('B 3 B 3 ... B 3', '... ... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('x       x   x', '.   .   .   .', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('    y       y', '.   .   .   .', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('... D#4 ... D#4', '... ... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('... ... B 3 B 3', '... ... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('... ... D#4 ...', '... ... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('B 3 ...... ... ...', '... ... ... ...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('    x       x', '.   .   .   .', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('    y       y', '.   .   .   .', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('...', '...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('B 3', '...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('D#4', '...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('', '...', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args (' ', '.', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n"
-                "called shared.print_or_crop with args ('y', '.', True,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>)\n")
+            "called shared.print_or_crop with args ('... ... ... D#4', '... ... ... ...', True)\n"
+            "called shared.print_or_crop with args ('B 3 ... B 3 ...', '... ... ... ...', True)\n"
+            "called shared.print_or_crop with args ('... D#4 ... ...', '... ... ... ...', True)\n"
+            "called shared.print_or_crop with args ('B 3 B 3 ... B 3', '... ... ... ...', True)\n"
+            "called shared.print_or_crop with args ('x       x   x', '.   .   .   .', True)\n"
+            "called shared.print_or_crop with args ('    y       y', '.   .   .   .', True)\n"
+            "called shared.print_or_crop with args ('... D#4 ... D#4', '... ... ... ...', True)\n"
+            "called shared.print_or_crop with args ('... ... B 3 B 3', '... ... ... ...', True)\n"
+            "called shared.print_or_crop with args ('... ... D#4 ...', '... ... ... ...', True)\n"
+            "called shared.print_or_crop with args ('B 3 ... ... ...', '... ... ... ...', True)\n"
+            "called shared.print_or_crop with args ('    x       x', '.   .   .   .', True)\n"
+            "called shared.print_or_crop with args ('    y       y', '.   .   .   .', True)\n"
+            "called shared.print_or_crop with args ('...', '...', True)\n"
+            "called shared.print_or_crop with args ('B 3', '...', True)\n"
+            "called shared.print_or_crop with args ('D#4', '...', True)\n"
+            "called shared.print_or_crop with args ('...', '...', True)\n"
+            "called shared.print_or_crop with args (' ', '.', True)\n"
+            "called shared.print_or_crop with args ('y', '.', True)\n")
 
 
 def test_get_note_name(monkeypatch, capsys):

@@ -2,6 +2,7 @@
 ModReader - code to realize the gui part using Tkinter
 """
 import os.path
+import functools
 # import datetime
 # import contextlib
 import tkinter as tk
@@ -24,17 +25,21 @@ class ReaderGui(ttk.Frame):
         self.frm.pack(fill="both", expand=True, side="top")
         self.textvars = {}
 
-    def start_screen_line(self, margin=0):
+    def start_screen_line(self, margin=0, first=False):
         "start a new line on the screen and return a reference to it"
         # bij margin padx en pady gebruiken?
+        if first:
+            ttk.Frame(self.frm).pack(side=tk.TOP, pady=5)
         frm = ttk.Frame(self.frm)
         ttk.Label(frm, text="").pack(side=tk.LEFT)
         return frm
 
-    def end_screen_line(self, frm, margin=0):
+    def end_screen_line(self, frm, margin=0, last=False):
         "finish the line and add it to the screen container"
         ttk.Label(frm, text="").pack(side=tk.RIGHT)
         frm.pack(side=tk.TOP)
+        if last:
+            ttk.Frame(self.frm).pack(side=tk.BOTTOM, pady=5)
 
     def add_selector_to_line(self, frm, caption, items, callback):
         "add a title and a selection box to a screen line and return a reference to the selector"
@@ -42,6 +47,7 @@ class ReaderGui(ttk.Frame):
         var = tk.StringVar()
         select = ttk.Combobox(frm, width=60, values=items, textvariable=var)
         self.textvars[select] = var
+        select.set(items[0])
         select.pack(side=tk.LEFT, padx=5, pady=5)
         return select
 
@@ -73,7 +79,7 @@ class ReaderGui(ttk.Frame):
 
     def end_column(self, col, frm, margin=0):
         "end a vertical container"
-        col.pack(expand=True, side=tk.LEFT)
+        col.pack(expand=True, side=tk.LEFT, padx=10)
 
     def add_text_to_column(self, col, caption):
         "add some fixed text to a screen column"
@@ -106,7 +112,8 @@ class ReaderGui(ttk.Frame):
 
     def add_grid_to_line(self, frm):
         "add a grid container to a screen line and return a reference to it"
-        gbox = ttk.Frame(frm)  # .pack(side=tk.LEFT)
+        gbox = ttk.Frame(frm)
+        gbox.pack(side=tk.LEFT, fill=tk.BOTH)
         return gbox
 
     def add_checkbox_to_grid(self, gbox, row, col, caption):
@@ -114,7 +121,9 @@ class ReaderGui(ttk.Frame):
         var = tk.IntVar()
         var.set(0)
         checkbox = ttk.Checkbutton(gbox, text=caption, variable=var)
-        checkbox.grid(row=row, column=col)
+        # side_to_pack = tk.TOP if col == 0 else tk.LEFT
+        checkbox.grid(row=row, column=col, sticky=tk.W, padx=10)
+        # checkbox.pack(side=side_to_pack)
         self.textvars[checkbox] = var
         return checkbox
 
@@ -124,12 +133,14 @@ class ReaderGui(ttk.Frame):
         # var.set(0)
         hbox = ttk.Frame(gbox)
         ttk.Label(hbox, text=text_before).pack(side=tk.LEFT)
-        spinner = tk.Spinbox(hbox, from_=start, to=start + step * 5, increment=step,
+        spinner = tk.Spinbox(hbox, width=2, from_=start, to=start + step * 5, increment=step,
                              textvariable=var)
         self.textvars[spinner] = var
         spinner.pack(side=tk.LEFT)
         ttk.Label(hbox, text=text_after).pack(side=tk.LEFT)
-        hbox.grid(row=row, column=col)
+        # side_to_pack = tk.TOP if col == 0 else tk.LEFT
+        # hbox.pack(side=side_to_pack)
+        hbox.grid(row=row, column=col, sticky=tk.W, padx=10)
         return spinner
 
     def finalize_screen(self, focusfield):
@@ -176,7 +187,7 @@ class ReaderGui(ttk.Frame):
 
     def add_item_to_selector(self, cb, item):
         "add a choice to a section box"
-        cb.insert(item, tk.END)
+        cb.insert(item, 0)
 
     def get_filename_to_open(self, caption, default, filtertext):
         "ask for the namen of a(n existing) file"
@@ -331,6 +342,83 @@ class ReaderGui(ttk.Frame):
     def close(self):
         "end the applicationzc"
         self.root.destroy()
+
+    def start_output_dialog(self):
+        """create dialog to show output
+        """
+        dlg = tk.Toplevel(self.root)  # , width=1160, height=800)
+        vbox = ttk.Frame(dlg, padding=10)
+        vbox.grid(row=0, column=0, sticky=(tk.N, tk.E, tk.S, tk.W))
+        dlg.nb = ttk.Notebook(vbox)
+        dlg.nb.grid(row=0, column=0)
+        hbox = ttk.Frame(vbox)
+        hbox.grid(row=1, column=0)
+        pos, text, char = get_shortcut_info('Done')
+        callback = functools.partial(self.close_dialog, dlg)
+        btn = ttk.Button(hbox, text=text, command=callback)
+        dlg.bind_all('<Escape>', callback)
+        dlg.bind_all('<Alt-Left>', functools.partial(self.prevpage, dlg.nb))
+        dlg.bind_all('<Alt-KP_Left>', functools.partial(self.prevpage, dlg.nb))
+        dlg.bind_all('<Alt-Right>', functools.partial(self.nextpage, dlg.nb))
+        dlg.bind_all('<Alt-KP_Right>', functools.partial(self.nextpage, dlg.nb))
+        btn.grid(row=0, column=0)
+        return dlg
+
+    def add_page_to_dialog(self, dlg, title):
+        """create a page with a text field
+        """
+        pos = 0
+        char = title[pos].lower()
+        newpage = tk.Text(dlg.nb, font='TkFixedFont', width=144, height=50)
+        dlg.nb.add(newpage, text=title, underline=pos, padding=4)
+        # idx = dlg.nb.index(tk.END)
+        dlg.bind_all(f'<Alt-{char}>', functools.partial(self.set_page, dlg.nb, newpage))  # idx))
+        return newpage
+
+    def add_text_to_page(self, page, contents):
+        """enter the text for the page
+        """
+        page.insert(tk.END, '\n'.join(contents))
+        # page['state'] = tk.DISABLED
+        page.configure(state=tk.DISABLED)
+
+    def send_dialog(self, dlg):
+        """show and handle the dialog
+        """
+        dlg.focus_set()
+        dlg.wait_visibility()
+        dlg.grab_set()
+        dlg.wait_window()
+
+    def set_page(self, nb, page, *args):
+        """react to keyboard shortcut to show page
+        """
+        nb.select(page)
+
+    def nextpage(self, nb, *args):
+        """react to keyboard shortcut to show page
+        """
+        current = nb.index(tk.CURRENT)
+        last = nb.index(tk.END) - 1
+        if current < last:
+            nb.select(current + 1)
+        else:
+            nb.select(0)
+
+    def prevpage(self, nb, *args):
+        """react to keyboard shortcut to show page
+        """
+        current = nb.index(tk.CURRENT)
+        last = nb.index(tk.END) - 1
+        if current > 0:
+            nb.select(current - 1)
+        else:
+            nb.select(last)
+
+    def close_dialog(self, dlg, *args):
+        """react to finish dialog from keyboard shortcut
+        """
+        dlg.destroy()
 
 
 def get_shortcut_info(text):

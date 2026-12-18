@@ -2,8 +2,6 @@
 
 routines nog wat verder opgesplitst voor makkelijker testen
 """
-import sys
-## import os
 import pathlib
 import subprocess
 import csv
@@ -104,15 +102,26 @@ class MidiFile:
         this is assuming I only have midi files that use a separate drum track
         (instead of several tracks with one drum instrument each)
         """
+        result, errors = [], []
         self.prepare_print_instruments()
-        with open(mainapp.get_general_filename(), "w") as _out:
-            self.print_general_data(full=options['continuous'], stream=_out)
+        data = self.print_general_data(full=options['continuous'])
+        if options['to_screen']:
+            result.append(('general', data))
+        else:
+            with open(mainapp.get_general_filename(), "w") as _out:
+                for item in data:
+                    print(item.rstrip(), file=_out)
         if options['single_file']:
             inst_list = mainapp.list_items(mainapp.list_samples)
             inst_list += [x.rsplit(' ', 1)[0] for x in mainapp.list_items(mainapp.mark_samples)]
-            with open(mainapp.get_general_filename(), 'a') as _out:
-                self.print_all_instruments_full(inst_list, options, _out)
-            return []
+            data = self.print_all_instruments_full(inst_list, options)
+            if options['to_screen']:
+                result[0][1].extend(data)
+            else:
+                with open(mainapp.get_general_filename(), 'a') as _out:
+                    for item in data:
+                        print(item.rstrip(), file=_out)
+            return result, errors
         # kijken of er dubbele namen zijn
         test, dubbel = set(), set()
         for trackno, data in self.instruments.items():
@@ -124,12 +133,17 @@ class MidiFile:
             name = data[0]
             if name in dubbel:
                 name += '-' + str(trackno)
-            with open(mainapp.get_instrument_filename(name), 'w') as _out:
-                if options['continuous']:
-                    self.print_instrument_full(trackno, options, _out)
-                else:
-                    self.print_instrument(trackno, _out)
-        return []
+            if options['continuous']:
+                data = self.print_instrument_full(trackno, options)
+            else:
+                data = self.print_instrument(trackno)
+            if options['to_screen']:
+                result.append((name, data))
+            else:
+                with open(mainapp.get_instrument_filename(name), 'w') as _out:
+                    for item in data:
+                        print(item.rstrip(), file=_out)
+        return result, errors
 
     def prepare_print_instruments(self):
         """build complete timeline for (drum & regular) instrument events
@@ -187,7 +201,7 @@ class MidiFile:
         "insert an empty event line to the pattern"
         self.all_track_notes[trackno][note].extend([empty_event] * shared.per_line)
 
-    def print_general_data(self, full=False, stream=sys.stdout):
+    def print_general_data(self, full=False):
         """create the "overview" file (sample and pattern lists)
         """
         data = shared.build_header("module", self.filename)
@@ -208,20 +222,19 @@ class MidiFile:
                         patt_list.append(num + 1)
                         i += 1
                 data.extend(shared.build_patt_list(track, self.instruments[track][0], patt_list))
-        for item in data:
-            print(item.rstrip(), file=stream)
+        return data
 
-    def print_instrument(self, trackno, stream=sys.stdout):
+    def print_instrument(self, trackno):
         """print the events for an instrument as a piano roll
 
         trackno is the number of the midi track / sample to print data for
         stream is a file-like object to write the output to
         """
-        # breakpoint()
+        data = []
         unlettered = set()
         is_drumtrack = self.instruments[trackno][1] == shared.drum_channel
         for number, pattern in self.patterns[trackno]:
-            print(shared.patt_start.format(number + 1), file=stream)
+            data.append(shared.patt_start.format(number + 1))
             printables = []
             for pitch, event_list in pattern.items():
                 if not event_list:  # komt niet voor: geen events, dan ook geen pitch
@@ -247,23 +260,24 @@ class MidiFile:
             if not is_drumtrack:
                 printables.reverse()
             for key, line in printables:
-                print(line, file=stream)
-            print('', file=stream)
+                data.append(line)
+            data.append('')
         for x in sorted(unlettered):
-            print(x, file=stream)
+            data.append(x)
         # return unlettered
+        return data
 
-    def print_instrument_full(self, trackno, opts, stream=sys.stdout):
+    def print_instrument_full(self, trackno, opts):
         """output an instrument timeline to a separate file/stream
 
         trackno indicates the instrument to process
         opts indicates how many events per line and whether to print "empty" lines
         """
+        data = []
         # breakpoint()
         interval = opts["max_events"]
         is_drumtrack = self.instruments[trackno][1] == shared.drum_channel
         track_notes = self.all_track_notes[trackno]
-        ## all_notevals = self.all_notevals[trackno]
 
         empty_event = shared.empty[is_drumtrack]
         notes_to_show = self._build_notelist(self.all_notevals[trackno], is_drumtrack)
@@ -275,19 +289,22 @@ class MidiFile:
         for eventindex in range(0, self.total_length, interval):
             if eventindex + interval > self.total_length:
                 empty_line = sep.join((self.total_length - eventindex) * [empty_event])
-            outopts = '', empty_line, sep, opts["crop_empty"], stream
-            if not self._print_instrument_track_data(notes_to_show, track_notes, eventindex,
-                                                     eventindex + interval, outopts):
-                print(shared.empty[is_drumtrack], file=stream)
-            print('', file=stream)
+            outopts = '', empty_line, sep, opts["crop_empty"]
+            if result := self._print_instrument_track_data(notes_to_show, track_notes, eventindex,
+                                                           eventindex + interval, outopts):
+                data.append(result)
+            else:
+                data.append(shared.empty[is_drumtrack])
+            data.append('')
+        return data
 
-    def print_all_instruments_full(self, instlist, opts, stream=sys.stdout):
+    def print_all_instruments_full(self, instlist, opts):
         """output all instrument timelines to the "general" file
 
         instlist indicates the top-to-bottom sequence of instruments
         opts indicates how many events per line and whether to print "empty" lines
         """
-        # breakpoint()
+        data = []
         interval = opts["max_events"]
         inst2sam = {y[0]: (x, y) for x, y in self.instruments.items()}
         for eventindex in range(0, self.total_length, interval):
@@ -300,19 +317,22 @@ class MidiFile:
                 if eventindex + interval > self.total_length:
                     empty_line = sep.join((self.total_length - eventindex) * [empty_event])
                 track_notes = self.all_track_notes[trackno]
-                # all_notevals = self.all_notevals[trackno]
                 notes_to_show = self._build_notelist(self.all_notevals[trackno], is_drumtrack)
 
                 if is_drumtrack:
-                    print('drums:', file=stream)
+                    data.append('drums:')
                 else:
-                    print(f'{instname}:', file=stream)
-                outopts = '   ', empty_line, sep, opts["crop_empty"], stream
-                if not self._print_instrument_track_data(notes_to_show, track_notes, eventindex,
-                                                         eventindex + interval, outopts):
-                    print(f'{outopts[0]}{empty_event}', file=stream)
-                print('', file=stream)
-            print('', file=stream)
+                    data.append(f'{instname}:')
+                outopts = '   ', empty_line, sep, opts["crop_empty"]
+                if result := self._print_instrument_track_data(notes_to_show, track_notes,
+                                                               eventindex, eventindex + interval,
+                                                               outopts):
+                    data.append(result)
+                else:
+                    data.append(f'{outopts[0]}{empty_event}')
+                data.append('')
+            data.append('')
+        return data
 
     @staticmethod
     def _build_notelist(notevals, is_drumtrack):
@@ -324,12 +344,11 @@ class MidiFile:
         return list(notes_to_show)
 
     def _print_instrument_track_data(self, notes_to_show, track_notes, start, end, outopts):
-        prefix, empty_line, sep, crop, stream = outopts
-        printed = False
+        prefix, empty_line, sep, crop = outopts
+        printed = []
         for note in notes_to_show:
             notes = track_notes[note]
             line = sep.join(notes[start:end])
             if not (crop and (line == empty_line or not line)):
-                print(f'{prefix}{line}', file=stream)
-                printed = True
-        return printed
+                printed.append(f'{prefix}{line}')
+        return ''.join(printed)

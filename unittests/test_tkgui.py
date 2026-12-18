@@ -63,10 +63,19 @@ class TestReaderGui:
                 "called Frame.__init__ with args MockFrame () {}\n"
                 "called Label.__init__ with args MockFrame () {'text': ''}\n"
                 "called Label.pack with args () {'side': 'left'}\n")
+        result = testobj.start_screen_line(margin=0, first=True)
+        assert isinstance(result, testee.ttk.Frame)
+        assert capsys.readouterr().out == (
+                "called Frame.__init__ with args MockFrame () {}\n"
+                "called Frame.pack with args () {'side': 'top', 'pady': 5}\n"
+                "called Frame.__init__ with args MockFrame () {}\n"
+                "called Label.__init__ with args MockFrame () {'text': ''}\n"
+                "called Label.pack with args () {'side': 'left'}\n")
 
     def test_end_screen_line(self, monkeypatch, capsys):
         """unittest for ReaderGui.end_screen_line
         """
+        monkeypatch.setattr(testee.ttk, 'Frame', mocktk.MockFrame)
         monkeypatch.setattr(testee.ttk, 'Label', mocktk.MockLabel)
         testobj = self.setup_testobj(monkeypatch, capsys)
         frm = mocktk.MockFrame()
@@ -76,6 +85,13 @@ class TestReaderGui:
                 "called Label.__init__ with args MockFrame () {'text': ''}\n"
                 "called Label.pack with args () {'side': 'right'}\n"
                 "called Frame.pack with args () {'side': 'top'}\n")
+        testobj.end_screen_line(frm, margin=0, last=True)
+        assert capsys.readouterr().out == (
+                "called Label.__init__ with args MockFrame () {'text': ''}\n"
+                "called Label.pack with args () {'side': 'right'}\n"
+                "called Frame.pack with args () {'side': 'top'}\n"
+                "called Frame.__init__ with args MockFrame () {}\n"
+                "called Frame.pack with args () {'side': 'bottom', 'pady': 5}\n")
 
     def test_add_selector_to_line(self, monkeypatch, capsys):
         """unittest for ReaderGui.add_selector_to_line
@@ -96,6 +112,7 @@ class TestReaderGui:
                 "called StringVar.__init__ with args ()\n"
                 "called ComboBox.__init__ with args MockFrame"
                 f" () {{'width': 60, 'values': ['items'], 'textvariable': {var!r}}}\n"
+                "called Combobox.set with args ('items',)\n"
                 "called ComboBox.pack with args () {'side': 'left', 'padx': 5, 'pady': 5}\n")
 
     def test_add_button_to_line(self, monkeypatch, capsys):
@@ -173,7 +190,7 @@ class TestReaderGui:
                                            "called Frame.__init__ with args () {}\n")
         testobj.end_column(col, frm, margin=0)
         assert capsys.readouterr().out == (
-                "called Frame.pack with args () {'expand': True, 'side': 'left'}\n")
+                "called Frame.pack with args () {'expand': True, 'side': 'left', 'padx': 10}\n")
 
     def test_add_text_to_column(self, monkeypatch, capsys):
         """unittest for ReaderGui.add_text_to_column
@@ -243,7 +260,9 @@ class TestReaderGui:
         assert capsys.readouterr().out == "called Frame.__init__ with args () {}\n"
         result = testobj.add_grid_to_line(frm)
         assert isinstance(result, testee.ttk.Frame)
-        assert capsys.readouterr().out == "called Frame.__init__ with args MockFrame () {}\n"
+        assert capsys.readouterr().out == (
+                "called Frame.__init__ with args MockFrame () {}\n"
+                "called Frame.pack with args () {'side': 'left', 'fill': 'both'}\n")
 
     def test_add_checkbox_to_grid(self, monkeypatch, capsys):
         """unittest for ReaderGui.add_checkbox_to_grid
@@ -262,7 +281,8 @@ class TestReaderGui:
                 "called IntVar.set with arg '0'\n"
                 "called CheckBox.__init__ with args MockFrame ()"
                 f" {{'text': 'caption', 'variable': {var}}}\n"
-                "called CheckBox.grid with args () {'row': 'row', 'column': 'col'}\n")
+                "called CheckBox.grid with args"
+                " () {'row': 'row', 'column': 'col', 'sticky': 'w', 'padx': 10}\n")
 
     def test_add_spinbox_to_grid(self, monkeypatch, capsys):
         """unittest for ReaderGui.add_spinbox_to_grid
@@ -285,12 +305,13 @@ class TestReaderGui:
                 "called Label.__init__ with args MockFrame () {'text': 'text_before'}\n"
                 "called Label.pack with args () {'side': 'left'}\n"
                 "called SpinBox.__init__ with args MockFrame"
-                " () {'from_': 'start', 'to': 'startstepstepstepstepstep', 'increment': 'step',"
-                f" 'textvariable': {var}}}\n"
+                " () {'width': 2, 'from_': 'start', 'to': 'startstepstepstepstepstep',"
+                f" 'increment': 'step', 'textvariable': {var}}}\n"
                 "called SpinBox.pack with args () {'side': 'left'}\n"
                 "called Label.__init__ with args MockFrame () {'text': 'text_after'}\n"
                 "called Label.pack with args () {'side': 'left'}\n"
-                "called Frame.grid with args () {'row': 'row', 'column': 'col'}\n")
+                "called Frame.grid with args"
+                " () {'row': 'row', 'column': 'col', 'sticky': 'w', 'padx': 10}\n")
 
     def test_finalize_screen(self, monkeypatch, capsys):
         """unittest for ReaderGui.finalize_screen
@@ -402,7 +423,7 @@ class TestReaderGui:
         cb = mocktk.MockComboBox()
         assert capsys.readouterr().out == "called ComboBox.__init__ with args () {}\n"
         testobj.add_item_to_selector(cb, 'item')
-        assert capsys.readouterr().out == "called Combobox.insert with args ('item', 'end')\n"
+        assert capsys.readouterr().out == "called Combobox.insert with args ('item', 0)\n"
 
     def test_get_filename_to_open(self, monkeypatch, capsys):
         """unittest for ReaderGui.get_filename_to_open
@@ -768,6 +789,157 @@ class TestReaderGui:
         testobj.root = types.SimpleNamespace(destroy=mock_destroy)
         testobj.close()
         assert capsys.readouterr().out == "called Tk.destroy\n"
+
+    def test_start_output_dialog(self, monkeypatch, capsys):
+        """unittest for ReaderGui.start_output_dialog
+        """
+        def mock_call():
+            "dummy callback"
+        monkeypatch.setattr(testee.tk, 'Toplevel', mocktk.MockDialog)
+        monkeypatch.setattr(testee.ttk, 'Frame', mocktk.MockFrame)
+        monkeypatch.setattr(testee.ttk, 'Notebook', mocktk.MockNotebook)
+        monkeypatch.setattr(testee.ttk, 'Button', mocktk.MockButton)
+        testobj = self.setup_testobj(monkeypatch, capsys)
+        testobj.root = 'root'
+        testobj.close_dialog = mock_call
+        testobj.prevpage = mock_call
+        testobj.nextpage = mock_call
+        result = testobj.start_output_dialog()
+        assert isinstance(result, testee.tk.Toplevel)
+        assert capsys.readouterr().out == (
+                "called Dialog.__init__ with args root () {}\n"
+                "called Frame.__init__ with args MockDialog () {'padding': 10}\n"
+                "called Frame.grid with args"
+                " () {'row': 0, 'column': 0, 'sticky': ('n', 'e', 's', 'w')}\n"
+                "called Notebook.__init__ with args MockFrame () {}\n"
+                "called Notebook.grid with args () {'row': 0, 'column': 0}\n"
+                "called Frame.__init__ with args MockFrame () {}\n"
+                "called Frame.grid with args () {'row': 1, 'column': 0}\n"
+                "called Button.__init__ with args MockFrame () {'text': 'Done',"
+                f" 'command': functools.partial({testobj.close_dialog}, {result})}}\n"
+                "called Dialog.bind_all with args"
+                f" ('<Escape>', functools.partial({testobj.close_dialog}, {result}))\n"
+                "called Dialog.bind_all with args"
+                f" ('<Alt-Left>', functools.partial({testobj.prevpage}, {result.nb}))\n"
+                "called Dialog.bind_all with args"
+                f" ('<Alt-KP_Left>', functools.partial({testobj.prevpage}, {result.nb}))\n"
+                "called Dialog.bind_all with args"
+                f" ('<Alt-Right>', functools.partial({testobj.nextpage}, {result.nb}))\n"
+                "called Dialog.bind_all with args"
+                f" ('<Alt-KP_Right>', functools.partial({testobj.nextpage}, {result.nb}))\n"
+                "called Button.grid with args () {'row': 0, 'column': 0}\n")
+
+    def test_add_page_to_dialog(self, monkeypatch, capsys):
+        """unittest for ReaderGui.add_page_to_dialog
+        """
+        def mock_call():
+            "dummy callback"
+        monkeypatch.setattr(testee.tk, 'Text', mocktk.MockText)
+        dlg = mocktk.MockDialog()
+        tabbed = mocktk.MockNotebook()
+        assert capsys.readouterr().out == ("called Dialog.__init__ with args () {}\n"
+                                           "called Notebook.__init__ with args () {}\n")
+        dlg.nb = tabbed
+        testobj = self.setup_testobj(monkeypatch, capsys)
+        testobj.set_page = mock_call
+        result = testobj.add_page_to_dialog(dlg, 'title')
+        assert isinstance(result, testee.tk.Text)
+        assert capsys.readouterr().out == (
+                "called Text.__init__ with args MockNotebook"
+                " () {'font': 'TkFixedFont', 'width': 144, 'height': 50}\n"
+                f"called Notebook.add with args ({result},)"
+                " {'text': 'title', 'underline': 0, 'padding': 4}\n"
+                "called Dialog.bind_all with args"
+                f" ('<Alt-t>', functools.partial({testobj.set_page}, {dlg.nb}, {result}))\n")
+
+    def test_add_text_to_page(self, monkeypatch, capsys):
+        """unittest for ReaderGui.add_text_to_page
+        """
+        page = mocktk.MockText()
+        assert capsys.readouterr().out == "called Text.__init__ with args () {}\n"
+        testobj = self.setup_testobj(monkeypatch, capsys)
+        testobj.add_text_to_page(page, ['text', ''])
+        assert capsys.readouterr().out == (
+                "called Text.insert with args ('end', 'text\\n')\n"
+                "called Text.configure with args {'state': 'disabled'}\n")
+
+    def test_send_dialog(self, monkeypatch, capsys):
+        """unittest for ReaderGui.send_dialog
+        """
+        dlg = mocktk.MockDialog()
+        assert capsys.readouterr().out == "called Dialog.__init__ with args () {}\n"
+        testobj = self.setup_testobj(monkeypatch, capsys)
+        testobj.send_dialog(dlg)
+        assert capsys.readouterr().out == ("called Dialog.focus_set\n"
+                                           "called Dialog.wait_visibility\n"
+                                           "called Dialog.grab_set\n"
+                                           "called Dialog.wait_window\n")
+
+    def test_set_page(self, monkeypatch, capsys):
+        """unittest for ReaderGui.set_page
+        """
+        nb = mocktk.MockNotebook()
+        page = mocktk.MockText()
+        assert capsys.readouterr().out == ("called Notebook.__init__ with args () {}\n"
+                                           "called Text.__init__ with args () {}\n")
+        testobj = self.setup_testobj(monkeypatch, capsys)
+        testobj.set_page(nb, page)
+        assert capsys.readouterr().out == f"called Notebook.select with args ({page},)\n"
+
+    def test_nextpage(self, monkeypatch, capsys):
+        """unittest for ReaderGui.nextpage
+        """
+        def mock_index(self, arg):
+            if arg == testee.tk.CURRENT:
+                return 1
+            if arg == testee.tk.END:
+                return 3
+        def mock_index_2(self, arg):
+            if arg == testee.tk.CURRENT:
+                return 1
+            if arg == testee.tk.END:
+                return 2
+        monkeypatch.setattr(mocktk.MockNotebook, 'index', mock_index)
+        nb = mocktk.MockNotebook()
+        assert capsys.readouterr().out == "called Notebook.__init__ with args () {}\n"
+        testobj = self.setup_testobj(monkeypatch, capsys)
+        testobj.nextpage(nb)
+        assert capsys.readouterr().out == "called Notebook.select with args (2,)\n"
+        monkeypatch.setattr(mocktk.MockNotebook, 'index', mock_index_2)
+        testobj.nextpage(nb)
+        assert capsys.readouterr().out == "called Notebook.select with args (0,)\n"
+
+    def test_prevpage(self, monkeypatch, capsys):
+        """unittest for ReaderGui.prevpage
+        """
+        def mock_index(self, arg):
+            if arg == testee.tk.CURRENT:
+                return 1
+            if arg == testee.tk.END:
+                return 3
+        def mock_index_2(self, arg):
+            if arg == testee.tk.CURRENT:
+                return 0
+            if arg == testee.tk.END:
+                return 3
+        monkeypatch.setattr(mocktk.MockNotebook, 'index', mock_index)
+        nb = mocktk.MockNotebook()
+        assert capsys.readouterr().out == "called Notebook.__init__ with args () {}\n"
+        testobj = self.setup_testobj(monkeypatch, capsys)
+        testobj.prevpage(nb)
+        assert capsys.readouterr().out == "called Notebook.select with args (0,)\n"
+        monkeypatch.setattr(mocktk.MockNotebook, 'index', mock_index_2)
+        testobj.prevpage(nb)
+        assert capsys.readouterr().out == "called Notebook.select with args (2,)\n"
+
+    def test_close_dialog(self, monkeypatch, capsys):
+        """unittest for ReaderGui.close_dialog
+        """
+        dlg = mocktk.MockDialog()
+        assert capsys.readouterr().out == "called Dialog.__init__ with args () {}\n"
+        testobj = self.setup_testobj(monkeypatch, capsys)
+        testobj.close_dialog(dlg)
+        assert capsys.readouterr().out == "called Dialog.destroy\n"
 
 
 def test_get_shortcut_info():

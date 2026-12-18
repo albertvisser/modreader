@@ -152,81 +152,103 @@ class TestMidiFile:
             def get_instrument_filename(self, name):
                 print(f"called ReaderApp.get_instrument_filename with arg '{name}'")
                 return str(tmp_path / f'{name}file')
-        def mock_print_prep_inst(*args):
+        def mock_prep_inst(*args):
             print('called MidiFile.prepare_print_instruments with args', args)
         def mock_print_gen(*args, **kwargs):
             print('called MidiFile.print_general_data with args', args, kwargs)
+            return ['gen', 'data']
         def mock_print_inst(*args):
             print('called MidiFile.print_instrument with args', args)
+            return ['inst', 'data']
         def mock_print_inst_full(*args):
             print('called MidiFile.print_instrument_full with args', args)
+            return ['inst', 'full']
         def mock_print_all_full(*args, **kwargs):
             print('called MidiFile.print_all_instruments_full with args', args, kwargs)
+            return ['all', 'full']
         testobj = self.setup_testobj(monkeypatch, capsys)
         testobj.instruments = {1: ['aaa', 1], 2: ['bbb', 2], 3: ['Drums', 10]}
-        testobj.prepare_print_instruments = mock_print_prep_inst
+        testobj.prepare_print_instruments = mock_prep_inst
         testobj.print_general_data = mock_print_gen
         testobj.print_instrument = mock_print_inst
         testobj.print_instrument_full = mock_print_inst_full
         testobj.print_all_instruments_full = mock_print_all_full
         mainapp = MockApp()
-        options = {'continuous': False, 'single_file': True}
-        assert testobj.process(mainapp, options) == []
+        options = {'continuous': True, 'single_file': True, 'to_screen': False}
+        assert testobj.process(mainapp, options) == ([], [])
+        assert (tmp_path / 'genfile').read_text() == 'gen\ndata\nall\nfull\n'
         assert capsys.readouterr().out == (
                 "called MidiFile.prepare_print_instruments with args ()\n"
-                "called ReaderApp.get_general_filename\n"
-                "called MidiFile.print_general_data with args"
-                f" () {{'full': False, 'stream': <_io.TextIOWrapper name='{tmp_path}/genfile'"
-                " mode='w' encoding='UTF-8'>}\n"
+                "called MidiFile.print_general_data with args () {'full': True}\n"
                 "called ReaderApp.get_general_filename\n"
                 "called MidiFile.print_all_instruments_full with args"
-                " (['aaa', 'bbb', 'Drums'], {'continuous': False, 'single_file': True},"
-                f" <_io.TextIOWrapper name='{tmp_path}/genfile' mode='a' encoding='UTF-8'>) {{}}\n")
-        options = {'continuous': True, 'single_file': False}
-        assert testobj.process(mainapp, options) == []
+                f" (['aaa', 'bbb', 'Drums'], {options}) {{}}\n"
+                "called ReaderApp.get_general_filename\n")
+        options['single_file'] = False
+        assert testobj.process(mainapp, options) == ([], [])
+        assert (tmp_path / 'genfile').read_text() == 'gen\ndata\n'
+        assert (tmp_path / 'aaafile').read_text() == 'inst\nfull\n'
+        assert (tmp_path / 'bbbfile').read_text() == 'inst\nfull\n'
+        assert (tmp_path / 'Drumsfile').read_text() == 'inst\nfull\n'
         assert capsys.readouterr().out == (
                 "called MidiFile.prepare_print_instruments with args ()\n"
+                "called MidiFile.print_general_data with args () {'full': True}\n"
                 "called ReaderApp.get_general_filename\n"
-                "called MidiFile.print_general_data with args"
-                f" () {{'full': True, 'stream': <_io.TextIOWrapper name='{tmp_path}/genfile'"
-                " mode='w' encoding='UTF-8'>}\n"
+                f"called MidiFile.print_instrument_full with args (1, {options})\n"
                 "called ReaderApp.get_instrument_filename with arg 'aaa'\n"
-                "called MidiFile.print_instrument_full with args"
-                " (1, {'continuous': True, 'single_file': False},"
-                f" <_io.TextIOWrapper name='{tmp_path}/aaafile'"
-                " mode='w' encoding='UTF-8'>)\n"
+                f"called MidiFile.print_instrument_full with args (2, {options})\n"
                 "called ReaderApp.get_instrument_filename with arg 'bbb'\n"
-                "called MidiFile.print_instrument_full with args"
-                " (2, {'continuous': True, 'single_file': False},"
-                f" <_io.TextIOWrapper name='{tmp_path}/bbbfile'"
-                " mode='w' encoding='UTF-8'>)\n"
-                "called ReaderApp.get_instrument_filename with arg 'Drums'\n"
-                "called MidiFile.print_instrument_full with args"
-                " (3, {'continuous': True, 'single_file': False},"
-                f" <_io.TextIOWrapper name='{tmp_path}/Drumsfile'"
-                " mode='w' encoding='UTF-8'>)\n")
-        options = {'continuous': False, 'single_file': False}
-        assert testobj.process(mainapp, options) == []
+                f"called MidiFile.print_instrument_full with args (3, {options})\n"
+                "called ReaderApp.get_instrument_filename with arg 'Drums'\n")
+        options['continuous'] = False
+        assert testobj.process(mainapp, options) == ([], [])
+        assert (tmp_path / 'genfile').read_text() == 'gen\ndata\n'
+        assert (tmp_path / 'aaafile').read_text() == 'inst\ndata\n'
+        assert (tmp_path / 'bbbfile').read_text() == 'inst\ndata\n'
+        assert (tmp_path / 'Drumsfile').read_text() == 'inst\ndata\n'
         assert capsys.readouterr().out == (
                 "called MidiFile.prepare_print_instruments with args ()\n"
+                "called MidiFile.print_general_data with args () {'full': False}\n"
                 "called ReaderApp.get_general_filename\n"
-                "called MidiFile.print_general_data with args"
-                f" () {{'full': False, 'stream': <_io.TextIOWrapper name='{tmp_path}/genfile'"
-                " mode='w' encoding='UTF-8'>}\n"
+                "called MidiFile.print_instrument with args (1,)\n"
                 "called ReaderApp.get_instrument_filename with arg 'aaa'\n"
-                "called MidiFile.print_instrument with args"
-                f" (1, <_io.TextIOWrapper name='{tmp_path}/aaafile'"
-                " mode='w' encoding='UTF-8'>)\n"
+                "called MidiFile.print_instrument with args (2,)\n"
                 "called ReaderApp.get_instrument_filename with arg 'bbb'\n"
-                "called MidiFile.print_instrument with args"
-                f" (2, <_io.TextIOWrapper name='{tmp_path}/bbbfile'"
-                " mode='w' encoding='UTF-8'>)\n"
-                "called ReaderApp.get_instrument_filename with arg 'Drums'\n"
-                "called MidiFile.print_instrument with args"
-                f" (3, <_io.TextIOWrapper name='{tmp_path}/Drumsfile'"
-                " mode='w' encoding='UTF-8'>)\n")
-        # 118 dubbele naam gevonden
-        # 132 name in dubbel
+                "called MidiFile.print_instrument with args (3,)\n"
+                "called ReaderApp.get_instrument_filename with arg 'Drums'\n")
+        testobj.instruments = {1: ['aaa', 1], 2: ['bbb', 2], 3: ['Drums', 10]}
+        options['to_screen'] = True
+        options['single_file'] = True
+        options['continuous'] = True
+        assert testobj.process(mainapp, options) == ([('general', ['gen', 'data', 'all', 'full'])],
+                                                     [])
+        assert capsys.readouterr().out == (
+                "called MidiFile.prepare_print_instruments with args ()\n"
+                "called MidiFile.print_general_data with args () {'full': True}\n"
+                "called MidiFile.print_all_instruments_full with args"
+                f" (['aaa', 'bbb', 'Drums'], {options}) {{}}\n")
+        options['single_file'] = False
+        assert testobj.process(mainapp, options) == ([('general', ['gen', 'data']),
+                                                      ('aaa', ['inst', 'full']),
+                                                      ('bbb', ['inst', 'full']),
+                                                      ('Drums', ['inst', 'full'])], [])
+        assert capsys.readouterr().out == (
+                "called MidiFile.prepare_print_instruments with args ()\n"
+                "called MidiFile.print_general_data with args () {'full': True}\n"
+                f"called MidiFile.print_instrument_full with args (1, {options})\n"
+                f"called MidiFile.print_instrument_full with args (2, {options})\n"
+                f"called MidiFile.print_instrument_full with args (3, {options})\n")
+        options['continuous'] = False
+        assert testobj.process(mainapp, options) == ([('general', ['gen', 'data']),
+                                                      ('aaa', ['inst', 'data']),
+                                                      ('bbb', ['inst', 'data']),
+                                                      ('Drums', ['inst', 'data'])], [])
+        assert capsys.readouterr().out == (
+                "called MidiFile.prepare_print_instruments with args ()\n"
+                "called MidiFile.print_general_data with args () {'full': False}\n"
+                "called MidiFile.print_instrument with args (1,)\n"
+                "called MidiFile.print_instrument with args (2,)\n"
+                "called MidiFile.print_instrument with args (3,)\n")
 
     def test_prepare_print_instruments(self, monkeypatch, capsys):
         """unittest for MidiFile.prepare_print_instruments
@@ -250,7 +272,7 @@ class TestMidiFile:
         assert capsys.readouterr().out == ""
         testobj.instruments = {1: ['xxx', 1], 2: ['yyy', 10]}
         testobj.patterns = {1: [(0, {1: [0, 3], 2: [1]}), (1, {1: [2]}), (2, {2: [3]})],
-                            2: [(0, {1: [0,1, 2, 3]})]}
+                            2: [(0, {1: [0, 1, 2, 3]})]}
         testobj.pattern_lists = {1: [(0, 0), (1, 1), (3, 1)], 2: [(0, 0), (1, 0)]}
         testobj.prepare_print_instruments()
         assert testobj.all_track_notes == {1: {1: [['...']], 2: [['...']], 'note': []},
@@ -319,7 +341,7 @@ class TestMidiFile:
         assert testobj.all_track_notes == {1: {2: ['.'] * testee.shared.per_line}}
         assert capsys.readouterr().out == ("")
 
-    def test_print_general_data(self, monkeypatch, capsys, tmp_path):
+    def test_print_general_data(self, monkeypatch, capsys):
         """unittest for MidiFile.print_general_data
         """
         def mock_build_header(*args):
@@ -328,9 +350,9 @@ class TestMidiFile:
         def mock_build_inst_list(*args):
             print("called shared.build_inst_list with args", args)
             return ['inst', 'list']
-        def mock_build_patt_header(*args):
-            print("called shared.build_patt_header with args", args)
-            return ['patt_header']
+        # def mock_build_patt_header(*args):
+        #     print("called shared.build_patt_header with args", args)
+        #     return ['patt_header']
         def mock_build_patt_list(*args):
             print("called shared.build_patt_list with args", args)
             return ['patt', 'list']
@@ -343,16 +365,13 @@ class TestMidiFile:
         testobj.instruments = {}
         testobj.weirdness = []
         testobj.pattern_lists = {}
-        testobj.print_general_data(full=True)
-        # redirected print output is unfortunately not captured
+        assert testobj.print_general_data(full=True) == ['header', 'inst', 'list']
         assert capsys.readouterr().out == (
                 "called shared.build_header with args ('module', 'testfile')\n"
                 "called shared.build_inst_list with args ([],)\n")
-        outfile = tmp_path / 'outfile'
         testobj.weirdness = ['warning', 'message']
-        with outfile.open('w') as out:
-            testobj.print_general_data(stream=out)
-        assert outfile.read_text() == ("header\ninst\nlist\n\nwarning\nmessage\npatt\nlist\n")
+        assert testobj.print_general_data() == ['header', 'inst', 'list', '',
+                                                'warning', 'message', 'patt', 'list']
         assert capsys.readouterr().out == (
                 "called shared.build_header with args ('module', 'testfile')\n"
                 "called shared.build_inst_list with args ([],)\n"
@@ -360,9 +379,8 @@ class TestMidiFile:
         testobj.instruments = {1: ['xxx', 1], 2: ['yyy', 10]}
         testobj.pattern_lists = {1: [(0, 0), (1, 1), (3, 1)], 2: [(0, 0), (1, 0)]}
         testobj.weirdness = []
-        with outfile.open('w') as out:
-            testobj.print_general_data(stream=out)
-        assert outfile.read_text() == ("header\ninst\nlist\npatt\nlist\npatt\nlist\npatt\nlist\n")
+        assert testobj.print_general_data() == ['header', 'inst', 'list',
+                                                'patt', 'list', 'patt', 'list', 'patt', 'list']
         assert capsys.readouterr().out == (
                 "called shared.build_header with args ('module', 'testfile')\n"
                 "called shared.build_inst_list with args"
@@ -370,9 +388,8 @@ class TestMidiFile:
                 "called shared.build_patt_list with args ()\n"  # waarom 1x leeg er tussen?
                 "called shared.build_patt_list with args (1, 'xxx', [1, 2, -1, 2])\n"
                 "called shared.build_patt_list with args (2, 'yyy', [1, 1])\n")
-        # 214->210  seq == 1 niet mogelijk omdat in de while lus ervoor i tot aan seq wordt opgehoogd
 
-    def test_print_instrument(self, monkeypatch, capsys, tmp_path):
+    def test_print_instrument(self, monkeypatch, capsys):
         """unittest for MidiFile.print_instrument
         """
         def mock_analyze(*args):
@@ -387,39 +404,33 @@ class TestMidiFile:
         testobj = self.setup_testobj(monkeypatch, capsys)
         testobj.instruments = {1: ('xxx', 1), 2: ('drums', 10)}
         testobj.patterns = {1: []}
-        testobj.print_instrument(1) == []
-        # redirected print output is not captured
-        assert capsys.readouterr().out == ""
-        outfile = tmp_path / 'outfile'
-        with outfile.open('w') as out:
-            testobj.print_instrument(1, stream=out)
-        assert outfile.read_text() == ""
+        assert testobj.print_instrument(1) == []
         assert capsys.readouterr().out == ""
         testobj.patterns = {1: [(0, {64: []})]}
-        with outfile.open('w') as out:
-            testobj.print_instrument(1, stream=out)
-        assert outfile.read_text() == "pattern  1:\n\n"
+        assert testobj.print_instrument(1) == ["pattern  1:", ""]
         assert capsys.readouterr().out == ""
         testobj.patterns = {1: [(0, {64: [0, 2, 3], 68: [1]})]}
-        with outfile.open('w') as out:
-            testobj.print_instrument(1, stream=out)
-        assert outfile.read_text() == "pattern  1:\n>>> ... N68 ... ...\n>>> N64 ... N64 N64\n\n"
+        assert testobj.print_instrument(1) == ["pattern  1:",
+                                               ">>> ... N68 ... ...",
+                                               ">>> N64 ... N64 N64", ""]
         assert capsys.readouterr().out == ("called shared.analyze_pitch with args (64, False)\n"
                                            "called shared.analyze_pitch with args (68, False)\n")
         testobj.patterns = {2: [(0, {35: [0, 2, 3], 42: [1]})]}
-        with outfile.open('w') as out:
-            testobj.print_instrument(2, stream=out)
-        assert outfile.read_text() == "pattern  1:\n>>> N35.N35N35\n>>> .N42..\n\n"
+        assert testobj.print_instrument(2) == ["pattern  1:",
+                                               ">>> N35.N35N35",
+                                               ">>> .N42..", ""]
         assert capsys.readouterr().out == ("called shared.analyze_pitch with args (35, True)\n"
                                            "called shared.analyze_pitch with args (42, True)\n")
         monkeypatch.setattr(testee.shared, 'analyze_pitch', mock_analyze_2)
-        with outfile.open('w') as out:
-            testobj.print_instrument(2, stream=out)
-        assert outfile.read_text() == "pattern  1:\n>>> .\n>>> ...\n\nmessage 35\nmessage 42\n"
+        assert testobj.print_instrument(2) == ["pattern  1:",
+                                               ">>> .",
+                                               ">>> ...", "",
+                                               "message 35",
+                                               "message 42"]
         assert capsys.readouterr().out == ("called shared.analyze_pitch with args (35, True)\n"
                                            "called shared.analyze_pitch with args (42, True)\n")
 
-    def test_print_instrument_full(self, monkeypatch, capsys, tmp_path):
+    def test_print_instrument_full(self, monkeypatch, capsys):
         """unittest for MidiFile.print_instrument_full
         """
         def mock_build(*args):
@@ -427,10 +438,10 @@ class TestMidiFile:
             return ['note', 'list']
         def mock_print(*args):
             print('called MidiFile._print_instrument_track_data with args', args)
-            return False
+            return ''
         def mock_print_2(*args):
             print('called MidiFile._print_instrument_track_data with args', args)
-            return True
+            return 'qqq'
         opts = {'max_events': 4, 'short_format': False, 'crop_empty': False}
         testobj = self.setup_testobj(monkeypatch, capsys)
         testobj._build_notelist = mock_build
@@ -440,59 +451,34 @@ class TestMidiFile:
         testobj.all_track_notes = {1: {1: ['instrument', 'track', 'notes']},
                                    2: {2: ['drumtrack', 'notes']}}
         testobj.all_notevals = {1: ['inst', 'note', 'vals'], 2: ['drum', 'note', 'vals']}
-        testobj.print_instrument_full(1, opts)
+        assert testobj.print_instrument_full(1, opts) == ['...', '', '...', '']
         assert capsys.readouterr().out == (
                 "called MidiFile._build_notelist with args (['inst', 'note', 'vals'], False)\n"
                 "called MidiFile._print_instrument_track_data with args"
                 " (['note', 'list'], {1: ['instrument', 'track', 'notes']}, 0, 4,"
-                " ('', '... ... ... ...', ' ', False,"
-                ' <EncodedFile name="<_io.FileIO name=6 mode=\'rb+\' closefd=True>"'
-                " mode='r+' encoding='utf-8'>))\n"
+                " ('', '... ... ... ...', ' ', False))\n"
                 "called MidiFile._print_instrument_track_data with args"
                 " (['note', 'list'], {1: ['instrument', 'track', 'notes']}, 4, 8,"
-                " ('', '... ... ...', ' ', False,"
-                ' <EncodedFile name="<_io.FileIO name=6 mode=\'rb+\' closefd=True>"'
-                " mode='r+' encoding='utf-8'>))\n")
-        outfile = tmp_path / 'outfile'
-        with outfile.open('w') as out:
-            testobj.print_instrument_full(1, opts, stream=out)
-        assert outfile.read_text() == "...\n\n...\n\n"
-        assert capsys.readouterr().out == (
-                "called MidiFile._build_notelist with args (['inst', 'note', 'vals'], False)\n"
-                "called MidiFile._print_instrument_track_data with args"
-                " (['note', 'list'], {1: ['instrument', 'track', 'notes']}, 0, 4,"
-                " ('', '... ... ... ...', ' ', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>))\n"
-                "called MidiFile._print_instrument_track_data with args"
-                " (['note', 'list'], {1: ['instrument', 'track', 'notes']}, 4, 8,"
-                " ('', '... ... ...', ' ', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>))\n")
-        with outfile.open('w') as out:
-            testobj.print_instrument_full(2, opts, stream=out)
-        assert outfile.read_text() == ".\n\n.\n\n"
+                " ('', '... ... ...', ' ', False))\n")
+        assert testobj.print_instrument_full(2, opts) == ['.', '', '.', '']
         assert capsys.readouterr().out == (
                 "called MidiFile._build_notelist with args (['drum', 'note', 'vals'], True)\n"
                 "called MidiFile._print_instrument_track_data with args"
                 " (['note', 'list'], {2: ['drumtrack', 'notes']}, 0, 4,"
-                " ('', '.   .   .   .', '   ', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>))\n"
+                " ('', '.   .   .   .', '   ', False))\n"
                 "called MidiFile._print_instrument_track_data with args"
                 " (['note', 'list'], {2: ['drumtrack', 'notes']}, 4, 8,"
-                " ('', '.   .   .', '   ', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>))\n")
+                " ('', '.   .   .', '   ', False))\n")
         opts['short_format'] = True
         testobj._print_instrument_track_data = mock_print_2
-        with outfile.open('w') as out:
-            testobj.print_instrument_full(2, opts, stream=out)
-        assert outfile.read_text() == "\n"
+        assert testobj.print_instrument_full(2, opts) == ["qqq", ""]
         assert capsys.readouterr().out == (
                 "called MidiFile._build_notelist with args (['drum', 'note', 'vals'], True)\n"
                 "called MidiFile._print_instrument_track_data with args"
                 " (['note', 'list'], {2: ['drumtrack', 'notes']}, 0, 8,"
-                " ('', '.......', '', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>))\n")
+                " ('', '.......', '', False))\n")
 
-    def test_print_all_instruments_full(self, monkeypatch, capsys, tmp_path):
+    def test_print_all_instruments_full(self, monkeypatch, capsys):
         """unittest for MidiFile.print_all_instruments_full
         """
         def mock_build(*args):
@@ -502,10 +488,10 @@ class TestMidiFile:
             return ['note', 'list']
         def mock_print(*args):
             print('called MidiFile._print_instrument_track_data with args', args)
-            return False
+            return ''
         def mock_print_2(*args):
             print('called MidiFile._print_instrument_track_data with args', args)
-            return True
+            return 'qqq'
         opts = {'max_events': 4, 'short_format': False, 'crop_empty': False}
         testobj = self.setup_testobj(monkeypatch, capsys)
         testobj._build_notelist = mock_build
@@ -516,110 +502,88 @@ class TestMidiFile:
         testobj.all_track_notes = {1: {1: ['instrument', 'track', 'notes']},
                                    2: {2: ['drumtrack', 'notes']}}
         testobj.all_notevals = {1: ['inst', 'note', 'vals'], 2: ['drum', 'note', 'vals']}
-        testobj.print_all_instruments_full(instlist, opts)
+        assert testobj.print_all_instruments_full(instlist, opts) == [
+                'xxx:', '   ...', '', 'drums:', '   .', '', '',
+                'xxx:', '   ...', '', 'drums:', '   .', '', '']
         assert capsys.readouterr().out == (
                 "called MidiFile._build_notelist with args (['inst', 'note', 'vals'], False)\n"
                 "called MidiFile._print_instrument_track_data with args"
                 " (['note', 'list'], {1: ['instrument', 'track', 'notes']}, 0, 4,"
-                " ('   ', '... ... ... ...', ' ', False,"
-                ' <EncodedFile name="<_io.FileIO name=6 mode=\'rb+\' closefd=True>"'
-                " mode='r+' encoding='utf-8'>))\n"
+                " ('   ', '... ... ... ...', ' ', False))\n"
                 "called MidiFile._build_notelist with args (['drum', 'note', 'vals'], True)\n"
                 "called MidiFile._print_instrument_track_data with args"
                 " (['drums', 'list'], {2: ['drumtrack', 'notes']}, 0, 4,"
-                " ('   ', '.   .   .   .', '   ', False,"
-                ' <EncodedFile name="<_io.FileIO name=6 mode=\'rb+\' closefd=True>"'
-                " mode='r+' encoding='utf-8'>))\n"
+                " ('   ', '.   .   .   .', '   ', False))\n"
                 "called MidiFile._build_notelist with args (['inst', 'note', 'vals'], False)\n"
                 "called MidiFile._print_instrument_track_data with args"
                 " (['note', 'list'], {1: ['instrument', 'track', 'notes']}, 4, 8,"
-                " ('   ', '... ... ...', ' ', False,"
-                ' <EncodedFile name="<_io.FileIO name=6 mode=\'rb+\' closefd=True>"'
-                " mode='r+' encoding='utf-8'>))\n"
+                " ('   ', '... ... ...', ' ', False))\n"
                 "called MidiFile._build_notelist with args (['drum', 'note', 'vals'], True)\n"
                 "called MidiFile._print_instrument_track_data with args"
                 " (['drums', 'list'], {2: ['drumtrack', 'notes']}, 4, 8,"
-                " ('   ', '.   .   .', '   ', False,"
-                ' <EncodedFile name="<_io.FileIO name=6 mode=\'rb+\' closefd=True>"'
-                " mode='r+' encoding='utf-8'>))\n")
-        outfile = tmp_path / 'outfile'
-        with outfile.open('w') as out:
-            testobj.print_all_instruments_full(instlist, opts, stream=out)
-        assert outfile.read_text() == ("xxx:\n   ...\n\ndrums:\n   .\n\n\n"
-                                       "xxx:\n   ...\n\ndrums:\n   .\n\n\n")
+                " ('   ', '.   .   .', '   ', False))\n")
+        assert testobj.print_all_instruments_full(instlist, opts) == [
+                "xxx:", "   ...", "", "drums:", "   .", "", "",
+                "xxx:", "   ...", "", "drums:", "   .", "", ""]
         assert capsys.readouterr().out == (
                 "called MidiFile._build_notelist with args (['inst', 'note', 'vals'], False)\n"
                 "called MidiFile._print_instrument_track_data with args"
                 " (['note', 'list'], {1: ['instrument', 'track', 'notes']}, 0, 4,"
-                " ('   ', '... ... ... ...', ' ', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>))\n"
+                " ('   ', '... ... ... ...', ' ', False))\n"
                 "called MidiFile._build_notelist with args (['drum', 'note', 'vals'], True)\n"
                 "called MidiFile._print_instrument_track_data with args"
                 " (['drums', 'list'], {2: ['drumtrack', 'notes']}, 0, 4,"
-                " ('   ', '.   .   .   .', '   ', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>))\n"
+                " ('   ', '.   .   .   .', '   ', False))\n"
                 "called MidiFile._build_notelist with args (['inst', 'note', 'vals'], False)\n"
                 "called MidiFile._print_instrument_track_data with args"
                 " (['note', 'list'], {1: ['instrument', 'track', 'notes']}, 4, 8,"
-                " ('   ', '... ... ...', ' ', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>))\n"
+                " ('   ', '... ... ...', ' ', False))\n"
                 "called MidiFile._build_notelist with args (['drum', 'note', 'vals'], True)\n"
                 "called MidiFile._print_instrument_track_data with args"
                 " (['drums', 'list'], {2: ['drumtrack', 'notes']}, 4, 8,"
-                " ('   ', '.   .   .', '   ', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>))\n")
+                " ('   ', '.   .   .', '   ', False))\n")
         opts['short_format'] = True
-        with outfile.open('w') as out:
-            testobj.print_all_instruments_full(instlist, opts, stream=out)
-        assert outfile.read_text() == ("xxx:\n   ...\n\ndrums:\n   .\n\n\n"
-                                       "xxx:\n   ...\n\ndrums:\n   .\n\n\n")
+        assert testobj.print_all_instruments_full(instlist, opts) == [
+                "xxx:", "   ...", "", "drums:", "   .", "", "",
+                "xxx:", "   ...", "", "drums:", "   .", "", ""]
         assert capsys.readouterr().out == (
                 "called MidiFile._build_notelist with args (['inst', 'note', 'vals'], False)\n"
                 "called MidiFile._print_instrument_track_data with args"
                 " (['note', 'list'], {1: ['instrument', 'track', 'notes']}, 0, 4,"
-                " ('   ', '... ... ... ...', ' ', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>))\n"
+                " ('   ', '... ... ... ...', ' ', False))\n"
                 "called MidiFile._build_notelist with args (['drum', 'note', 'vals'], True)\n"
                 "called MidiFile._print_instrument_track_data with args"
                 " (['drums', 'list'], {2: ['drumtrack', 'notes']}, 0, 4,"
-                " ('   ', '....', '', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>))\n"
+                " ('   ', '....', '', False))\n"
                 "called MidiFile._build_notelist with args (['inst', 'note', 'vals'], False)\n"
                 "called MidiFile._print_instrument_track_data with args"
                 " (['note', 'list'], {1: ['instrument', 'track', 'notes']}, 4, 8,"
-                " ('   ', '... ... ...', ' ', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>))\n"
+                " ('   ', '... ... ...', ' ', False))\n"
                 "called MidiFile._build_notelist with args (['drum', 'note', 'vals'], True)\n"
                 "called MidiFile._print_instrument_track_data with args"
                 " (['drums', 'list'], {2: ['drumtrack', 'notes']}, 4, 8,"
-                " ('   ', '...', '', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>))\n")
+                " ('   ', '...', '', False))\n")
         testobj._print_instrument_track_data = mock_print_2
-        with outfile.open('w') as out:
-            testobj.print_all_instruments_full(instlist, opts, stream=out)
-        assert outfile.read_text() == ("xxx:\n\ndrums:\n\n\n"
-                                       "xxx:\n\ndrums:\n\n\n")
+        assert testobj.print_all_instruments_full(instlist, opts) == [
+                "xxx:", "qqq", "", "drums:", "qqq", "", "",
+                "xxx:", "qqq", "", "drums:", "qqq", "", ""]
         assert capsys.readouterr().out == (
                 "called MidiFile._build_notelist with args (['inst', 'note', 'vals'], False)\n"
                 "called MidiFile._print_instrument_track_data with args"
                 " (['note', 'list'], {1: ['instrument', 'track', 'notes']}, 0, 4,"
-                " ('   ', '... ... ... ...', ' ', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>))\n"
+                " ('   ', '... ... ... ...', ' ', False))\n"
                 "called MidiFile._build_notelist with args (['drum', 'note', 'vals'], True)\n"
                 "called MidiFile._print_instrument_track_data with args"
                 " (['drums', 'list'], {2: ['drumtrack', 'notes']}, 0, 4,"
-                " ('   ', '....', '', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>))\n"
+                " ('   ', '....', '', False))\n"
                 "called MidiFile._build_notelist with args (['inst', 'note', 'vals'], False)\n"
                 "called MidiFile._print_instrument_track_data with args"
                 " (['note', 'list'], {1: ['instrument', 'track', 'notes']}, 4, 8,"
-                " ('   ', '... ... ...', ' ', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>))\n"
+                " ('   ', '... ... ...', ' ', False))\n"
                 "called MidiFile._build_notelist with args (['drum', 'note', 'vals'], True)\n"
                 "called MidiFile._print_instrument_track_data with args"
                 " (['drums', 'list'], {2: ['drumtrack', 'notes']}, 4, 8,"
-                " ('   ', '...', '', False,"
-                f" <_io.TextIOWrapper name='{outfile}' mode='w' encoding='UTF-8'>))\n")
+                " ('   ', '...', '', False))\n")
 
     def test_build_notelist(self, monkeypatch, capsys):
         """unittest for MidiFile._build_notelist
@@ -638,63 +602,40 @@ class TestMidiFile:
                                            "called shared.get_inst_name with arg 2\n"
                                            "called shared.get_inst_name with arg 3\n")
 
-    def test_print_instrument_track_data(self, monkeypatch, capsys, tmp_path):
+    def test_print_instrument_track_data(self, monkeypatch, capsys):
         """unittest for MidiFile._print_instrument_track_data
         """
         testobj = self.setup_testobj(monkeypatch, capsys)
-        outfile = tmp_path / 'outfile'
         notes_to_show = []
         track_notes = {1: ['x', '.', 'x', '.', 'x', '.', '.', 'x'],
                        2: ['y', 'y', 'y', 'y', 'y', 'y', 'y', 'y'],
                        3: ['.', '.', '.', '.', '.', '.', '.', '.'],
                        4: []}
-        with outfile.open('w') as out:
-            outopts = ('  ', '. . . .', ' ', False, out)
-            assert not testobj._print_instrument_track_data(notes_to_show, track_notes, 2, 6,
-                                                            outopts)
-        assert outfile.read_text() == ''
+        outopts = ('  ', '. . . .', ' ', False)
+        result = testobj._print_instrument_track_data(notes_to_show, track_notes, 2, 6, outopts)
+        assert result == ''
         assert capsys.readouterr().out == ""
         notes_to_show = [1, 2]
-        with outfile.open('w') as out:
-            outopts = ('  ', '. . . .', ' ', False, out)
-            assert testobj._print_instrument_track_data(notes_to_show, track_notes, 2, 6,
-                                                        outopts)
-        assert outfile.read_text() == ('  x . x .\n'
-                                       '  y y y y\n')
+        result = testobj._print_instrument_track_data(notes_to_show, track_notes, 2, 6, outopts)
+        assert result == '  x . x .  y y y y'
         assert capsys.readouterr().out == ""
         notes_to_show = [3]
-        with outfile.open('w') as out:
-            outopts = ('  ', '. . . .', ' ', False, out)
-            assert testobj._print_instrument_track_data(notes_to_show, track_notes, 2, 6,
-                                                        outopts)
-        assert outfile.read_text() == '  . . . .\n'
+        result = testobj._print_instrument_track_data(notes_to_show, track_notes, 2, 6, outopts)
+        assert result == '  . . . .'
         assert capsys.readouterr().out == ""
         notes_to_show = [4]
-        with outfile.open('w') as out:
-            outopts = ('  ', '. . . .', ' ', False, out)
-            assert testobj._print_instrument_track_data(notes_to_show, track_notes, 2, 6,
-                                                        outopts)
-        assert outfile.read_text() == '  \n'
+        result = testobj._print_instrument_track_data(notes_to_show, track_notes, 2, 6, outopts)
+        assert result == '  '
         assert capsys.readouterr().out == ""
         notes_to_show = [1, 2]
-        with outfile.open('w') as out:
-            outopts = ('  ', '. . . .', ' ', True, out)
-            assert testobj._print_instrument_track_data(notes_to_show, track_notes, 2, 6,
-                                                        outopts)
-        assert outfile.read_text() == ('  x . x .\n'
-                                       '  y y y y\n')
+        result = testobj._print_instrument_track_data(notes_to_show, track_notes, 2, 6, outopts)
+        assert result == '  x . x .  y y y y'
         assert capsys.readouterr().out == ""
         notes_to_show = [3]
-        with outfile.open('w') as out:
-            outopts = ('  ', '. . . .', ' ', True, out)
-            assert not testobj._print_instrument_track_data(notes_to_show, track_notes, 2, 6,
-                                                            outopts)
-        assert outfile.read_text() == ''
+        result = testobj._print_instrument_track_data(notes_to_show, track_notes, 2, 6, outopts)
+        assert result == '  . . . .'
         assert capsys.readouterr().out == ""
         notes_to_show = [4]
-        with outfile.open('w') as out:
-            outopts = ('  ', '. . . .', ' ', True, out)
-            assert not testobj._print_instrument_track_data(notes_to_show, track_notes, 2, 6,
-                                                            outopts)
-        assert outfile.read_text() == ''
+        result = testobj._print_instrument_track_data(notes_to_show, track_notes, 2, 6, outopts)
+        assert result == '  '
         assert capsys.readouterr().out == ""

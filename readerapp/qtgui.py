@@ -5,6 +5,7 @@ import sys
 import PyQt6.QtWidgets as qtw
 import PyQt6.QtGui as gui
 import PyQt6.QtCore as core
+import PyQt6.Qsci as qsci  # scintilla
 
 
 class ReaderGui(qtw.QWidget):
@@ -19,7 +20,7 @@ class ReaderGui(qtw.QWidget):
         # # this should enable tabbing, but apparently it doesn't?
         # self.setFocusPolicy(core.Qt.FocusPolicy.StrongFocus)
 
-    def start_screen_line(self, margin=0):
+    def start_screen_line(self, margin=0, **kwargs):
         "start a new line on the screen and return a reference to it"
         hbox = qtw.QHBoxLayout()
         if margin:
@@ -28,7 +29,7 @@ class ReaderGui(qtw.QWidget):
             hbox.addStretch()
         return hbox
 
-    def end_screen_line(self, hbox, margin=0):
+    def end_screen_line(self, hbox, margin=0, **kwargs):
         "finish the line and add it to the screen container"
         if margin:
             hbox.addSpacing(margin)
@@ -67,7 +68,8 @@ class ReaderGui(qtw.QWidget):
         return fld
 
     def start_column(self, hbox, margin=0):
-        "add a vertical container and return a reference to it"
+        """add a vertical container and return a reference to it
+        """
         col = qtw.QVBoxLayout()
         if margin:
             col.addSpacing(margin)
@@ -169,7 +171,7 @@ class ReaderGui(qtw.QWidget):
 
     def add_item_to_selector(self, cb, item):
         "add a choice to a section box"
-        cb.addItem(item)
+        cb.insertItem(0, item)
 
     def get_filename_to_open(self, caption, default, filtertext):
         "ask for the namen of a(n existing) file"
@@ -241,7 +243,10 @@ class ReaderGui(qtw.QWidget):
             lb.insertItem(index, item)
 
     def select_item(self, lb, item):
-        "select a list item"
+        """select a list item
+
+        lb is voor api compatibility
+        """
         item.setSelected(True)
 
     def ensure_item_visible(self, lb, item):
@@ -253,11 +258,17 @@ class ReaderGui(qtw.QWidget):
         lb.clearSelection()
 
     def get_listitem_text(self, lb, item):
-        "return the text of a list item"
+        """return the text of a list item
+
+        lb is voor api compatibility
+        """
         return item.text()
 
     def set_listitem_text(self, lb, item, text):
-        "set the text for a list item"
+        """set the text for a list item
+
+        lb is voor api compatibility
+        """
         item.setText(text)
         return item
 
@@ -294,3 +305,59 @@ class ReaderGui(qtw.QWidget):
     def get_spinbox_value(self, spinbox):
         "return the value in a spinbox"
         return spinbox.value()
+
+    def start_output_dialog(self):
+        """create dialog to show output
+        """
+        dlg = qtw.QDialog(self)
+        vbox = qtw.QVBoxLayout()
+        dlg.setLayout(vbox)
+        dlg.nb = qtw.QTabWidget(dlg)
+        vbox.addWidget(dlg.nb)
+        hbox = qtw.QHBoxLayout()
+        hbox.addStretch()
+        btn = qtw.QPushButton('&Done')
+        btn.clicked.connect(dlg.close)
+        hbox.addWidget(btn)
+        hbox.addStretch()
+        vbox.addLayout(hbox)
+        dlg.resize(1160, 800)
+        return dlg
+
+    def add_page_to_dialog(self, dlg, title):
+        """create a page with a text field
+        """
+        newpage = qsci.QsciScintilla(dlg)
+        self._setup_text(newpage)
+        dlg.nb.addTab(newpage, '&' + title)
+        return newpage
+
+    def _setup_text(self, textfield):
+        "define the scintilla widget's properties"
+        # Set the default font
+        font = gui.QFont()
+        font.setFamily('Courier')
+        font.setFixedPitch(True)
+        font.setPointSize(10)
+        textfield.setFont(font)
+
+        # # Enable brace matching, auto-indent, code-folding
+        # textfield.setBraceMatching(qsc.QsciScintilla.BraceMatch.SloppyBraceMatch)
+        # textfield.setAutoIndent(True)
+        # textfield.setFolding(qsc.QsciScintilla.FoldStyle.PlainFoldStyle)
+        textfield.setWrapMode(qsci.QsciScintilla.WrapMode.WrapWord)
+
+        # Current line visible with special background color
+        textfield.setCaretLineVisible(True)
+        textfield.setCaretLineBackgroundColor(gui.QColor("#ffe4e4"))
+
+    def add_text_to_page(self, page, contents):
+        """enter the text for the page
+        """
+        page.setText('\n'.join(contents))
+        page.setReadOnly(True)
+
+    def send_dialog(self, dlg):
+        """show and handle the dialog
+        """
+        dlg.exec()

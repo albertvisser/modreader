@@ -16,16 +16,17 @@ from . import gui
 from . import shared, modreader, midreader, medreader, mmpreader, rppreader, xmreader
 
 mru_filename = pathlib.Path(__file__).parent / 'mru_files'
+MRU_MAX_ITEMS = 19
 readers = {'mod': modreader.ModFile, 'mid': midreader.MidiFile, 'med': medreader.MedModule,
            'mmpz': mmpreader.MMPFile, 'rpp': rppreader.RppFile, 'xm': xmreader.ExtModule}
 
 
-def waiting_cursor(func):
+def waiting_cursor(func, *args, **kwargs):
     "change the cursor before and after an operation"
     def wrap_operation(self):
         "the wrapped operation is a method without arguments"
         self.gui.set_waiting_cursor()
-        func(self)
+        func(self, *args, **kwargs)
         self.gui.unset_waiting_cursor()
     return wrap_operation
 
@@ -50,7 +51,7 @@ class Reader:
 
     def create_screen(self):
         "build the user interface"
-        line = self.gui.start_screen_line()
+        line = self.gui.start_screen_line(first=True)
         self.ask_modfile = self.gui.add_selector_to_line(line, 'Select module file:',
                                                          self._mru_items, self.namechange)
         self.gui.add_button_to_line(line, '&Browse', self.find_file)
@@ -95,7 +96,7 @@ class Reader:
         self.gui.end_screen_line(line)
         line = self.gui.start_screen_line()
         grid = self.gui.add_grid_to_line(line)
-        self.check_full = self.gui.add_checkbox_to_grid(grid, 0, 0, 'Show as continual &timeline:')
+        self.check_full = self.gui.add_checkbox_to_grid(grid, 0, 0, 'Show as continual timeline')
         self.max_events = self.gui.add_spinbox_to_grid(grid, 0, 1, 32, 8,
                                                        'Break up in max.', 'events ')
         self.check_nonempty = self.gui.add_checkbox_to_grid(grid, 0, 2, "Crop empty tracks")
@@ -105,8 +106,9 @@ class Reader:
         self.gui.end_screen_line(line)
         line = self.gui.start_screen_line()
         self.gui.add_button_to_line(line, "&Create transcription files", self.create_files)
+        self.gui.add_button_to_line(line, "&Output to screen", self.show_output)
         self.gui.add_button_to_line(line, "E&xit", self.exit)
-        self.gui.end_screen_line(line)
+        self.gui.end_screen_line(line, last=True)
         self.gui.finalize_screen(self.ask_modfile)
 
     def create_shortcuts(self):
@@ -128,7 +130,8 @@ class Reader:
             ('Assign letter(s) to sample', 'F2', self.assign),
             ('Delete dummy sample', 'Del', self.remove),
             ('Focus transcription options', 'Ctrl+T', self.options),
-            ('Create transcription files', 'Ctrl+S', self.create_files),
+            ('Create transcription files', 'Ctrl+G', self.create_files),
+            ('Output to screen', 'Ctrl+S', self.show_output),
             ('Quit the application', 'Ctrl+Q', self.exit),
             ('Show this screen', 'F1', self.help))
 
@@ -142,7 +145,6 @@ class Reader:
     def run(self):
         "send the screen and handle all the events"
         self.gui.go()
-        return
 
     def activate_filename(self, *args):
         """Move focus to the filename field
@@ -163,10 +165,9 @@ class Reader:
         if name not in ("", oupad):
             self.gui.set_selector_text(self.ask_modfile, name)
             if name not in self._mru_items:
-                self._mru_items.append(name)
-                max_items = 9
-                if len(self._mru_items) > max_items:
-                    self._mru_items.pop(0)
+                self._mru_items.insert(0, name)
+                if len(self._mru_items) > MRU_MAX_ITEMS:
+                    self._mru_items.pop()
                 self.gui.add_item_to_selector(self.ask_modfile, name)
 
     def load_module(self, *args):
@@ -407,6 +408,26 @@ class Reader:
         """
         self.gui.set_focus_to(self.check_full)
 
+    def show_output(self, *args):
+        """output to screen
+        """
+        msg = ''
+        if not self.loaded:
+            msg = 'Please load a module first'
+        if not msg:
+            msg = self.check_letter_assignments()
+        if not msg:
+            data, errors = self.do_creation(to_screen=True)
+            msg = '\n'.join(errors)
+        if msg:
+            self.gui.show_message(self.title, msg)
+            return
+        dialog = self.gui.start_output_dialog()
+        for pagenum, item in enumerate(data):
+            page = self.gui.add_page_to_dialog(dialog, item[0])
+            self.gui.add_text_to_page(page, item[1])
+        self.gui.send_dialog(dialog)
+
     def create_files(self, *args):
         """produce output and notify when ready
         """
@@ -415,11 +436,11 @@ class Reader:
             msg = 'Please load a module first'
         if not msg:
             msg = self.check_letter_assignments()
-        if msg:
-            self.gui.show_message(self.title, msg)
-            return
-        self.do_creation()
-        self.gui.show_message(self.title, 'Done')
+        if not msg:
+            pathlib.Path(self.newdir).mkdir(exist_ok=True, parents=True)
+            errors = self.do_creation()[1]
+            msg = '\n'.join(errors) or 'Done'
+        self.gui.show_message(self.title, msg)
 
     def help(self, *args):
         """show some help info
@@ -495,19 +516,18 @@ class Reader:
         """
         return self.gui.get_list_itemtexts(listbox)
 
-    @waiting_cursor
-    def do_creation(self, *args):
+    # @waiting_cursor
+    def do_creation(self, *args, to_screen=False):
         """create output file(s)
         """
-        # self.gui.set_waiting_cursor()
-        pathlib.Path(self.newdir).mkdir(exist_ok=True, parents=True)
+        self.gui.set_waiting_cursor()
         self.dts = datetime.datetime.today().strftime('%Y%m%d%H%M%S')
         options = {'short_format': not self.gui.get_checkbox_value(self.check_align),
                    'continuous': self.gui.get_checkbox_value(self.check_full),
                    'max_events': self.gui.get_spinbox_value(self.max_events),
                    'crop_empty': self.gui.get_checkbox_value(self.check_nonempty),
-                   'single_file': self.gui.get_checkbox_value(self.check_allinone)}
-        errors = self.loaded.process(self, options)
-        if errors:
-            self.gui.show_message(self.title, '\n'.join(errors))
-        # self.gui.unset_waiting_cursor()
+                   'single_file': self.gui.get_checkbox_value(self.check_allinone),
+                   'to_screen': to_screen}
+        data = self.loaded.process(self, options)
+        self.gui.unset_waiting_cursor()
+        return data

@@ -1,7 +1,6 @@
 """ModReaderGui - data processing for classic module format
 
 """
-import sys
 import collections
 from readerapp import shared
 
@@ -38,7 +37,6 @@ class ModFile:
         # zo raken we de sample stats wel kwijt maar is dat erg?
         self.restart = module_data["restart"]
         self.playseq = module_data["playseq"]
-        self.playseq_per_inst = collections.defaultdict(list)
         self.highpatt = module_data["highpatt"]
         self.modtype = module_data["modtype"]
         pattern_data, lentab = self._build_pattern_data(module_data['patterns'])
@@ -156,59 +154,61 @@ class ModFile:
                 ophogen += 1
         return result, newlentab
 
-    def process(self, mainapp, options):  # 43
+    def process(self, mainapp, options):
         """Create output for NoiseTracker/SoundTracker/MadTracker module
         """
-        # options = (mainapp.max_events.value(), mainapp.check_nonempty.isChecked())
-        # drums = []
-        # nondrums = []
-        # samples, letters, printseq = mainapp.assigned
-
-        # for num, data in mainapp.samples.items():
-        #     if data[0] in samples:
-        #         ix = samples.index(data[0])
-        #         drums.append((num + 1, letters[ix]))
-
-        # for name in mainapp.list_items(mainapp.list_samples):
-        #     ix = {y[0]: x for x, y in mainapp.samples.items()}[name]
-        #     nondrums.append((ix + 1, name))
-
+        result, errors = [], []
         drums, nondrums, printseq = shared.split_up_instruments(mainapp,
                                                                 [x[1] for x in self.samples])
         instruments = self.build_pattern_and_playseq_data(nondrums, drums)
         self.prepare_print_instruments(nondrums)
         self.prepare_print_drums(printseq)
-        with open(mainapp.get_general_filename(), "w") as out:
-            # if drums:
-            #     self.print_general_data(drums, options['continuous'], out)
-            # else:
-            #     self.print_general_data(full=options['continuous'], _out=out)
-            self.print_general_data(instruments, options['continuous'], out)
+        data = self.print_general_data(instruments, options['continuous'])
+        if options['to_screen']:
+            result.append(('General', data))
+        else:
+            with open(mainapp.get_general_filename(), "w") as out:
+                for text in data:
+                    print(text.rstrip(), file=out)
         if options['single_file']:
-            druminst = [(x, y) for x, y in drums if len(y) == 1]
-            with open(mainapp.get_general_filename(), 'a') as out:
-                # self.print_all_instruments_full(nondrums, druminst, printseq, options, out)
-                self.print_all_instruments_full(nondrums, printseq, options, out)
-            return []
+            # druminst = [(x, y) for x, y in drums if len(y) == 1]
+            data = self.print_all_instruments_full(nondrums, printseq, options)
+            if options['to_screen']:
+                result[0][1].extend(data)
+            else:
+                with open(mainapp.get_general_filename(), 'a') as out:
+                    for text in data:
+                        print(text.rstrip(), file=out)
+            return result, errors
         if drums:
-            with open(mainapp.get_drums_filename(), "w") as out:
-                if options['continuous']:
-                    self.print_drums_full(printseq, options, out)
-                else:
-                    self.print_drums(printseq, out)
+            if options['continuous']:
+                data = self.print_drums_full(printseq, options)
+            else:
+                data = self.print_drums(printseq)
+            if options['to_screen']:
+                result.append(('Drums', data))
+            else:
+                with open(mainapp.get_drums_filename(), "w") as out:
+                    for text in data:
+                        print(text.rstrip(), file=out)
         for number, name in nondrums:
-            with open(mainapp.get_instrument_filename(name), "w") as out:
-                if options['continuous']:
-                    self.print_instrument_full(number, options, out)
-                else:
-                    self.print_instrument(number, out)
-        return []
+            if options['continuous']:
+                data = self.print_instrument_full(number, options)
+            else:
+                data = self.print_instrument(number)
+            if options['to_screen']:
+                result.append((name, data))
+            else:
+                with open(mainapp.get_instrument_filename(name), "w") as out:
+                    for text in data:
+                        print(text.rstrip(), file=out)
+        return result, errors
 
     def build_pattern_and_playseq_data(self, nondrums, drums):
         """create dictss containing pattern data per instrument and pattern lists per instruments
         """
         instruments = []
-        # self.playseq_per_inst = collections.defaultdict(list)   # is al in __init__ gedefinieerd
+        self.playseq_per_inst = collections.defaultdict(list)
         for sampseq, sample in self.samples:
             sample_number, sample_name, is_druminst = shared.add_letter_if_drumsample(sampseq,
                                                                                       sample,
@@ -311,10 +311,11 @@ class ModFile:
                 continue
             pattern = self.pattern_data['drums'][pattnum - 1]
             for inst in printseq:
-                events = [x[0] for x in pattern[inst]]
-                for i in range(pattern['len']):
-                    to_append = inst if i in events else shared.empty_drums
-                    self.all_drum_tracks[inst].append(to_append)
+                if inst in pattern:
+                    events = [x[0] for x in pattern[inst]]
+                    for i in range(pattern['len']):
+                        to_append = inst if i in events else shared.empty_drums
+                        self.all_drum_tracks[inst].append(to_append)
 
     def prepare_print_instruments(self, sample_list):  # 34
         """build complete timeline for all regular instrument events
@@ -349,35 +350,14 @@ class ModFile:
                         to_append = note if i in events else shared.empty_note
                         self.all_note_tracks[sample][note].append(to_append)
 
-    def print_general_data(self, instruments, full=False, _out=sys.stdout):
+    def print_general_data(self, instruments, full=False):
         """create the "overview" file (sample and pattern lists)
 
         printseq indicates the sequence to print these top to bottom e.g. 'hsb'
         stream is a file-like object to write the output to
         """
-        # if sample_list is None:
-        #     sample_list = []
-        # drumsamples = [x for x, y in sample_list]
         data = shared.build_header("module", self.filename, self.name.rstrip(chr(0)))
-
-        # instruments = []
-        # self.pattern_data = {}
-        # self.playseq_per_inst = collections.defaultdict(list)
-        # for sampseq, sample_data in self.samples.items():
-        #     sample_name = sample_data[0]
-        #     sample_string = ''
-        #     sample_number = sampseq + 1
-        #     if sample_list:
-        #         for sampnum, sampstr in sample_list:
-        #             if sampnum == sample_number:
-        #                 sample_string = sampstr.join((' (', ')'))
-        #     instruments.append((sample_number, sample_name + sample_string))
-        #     if sample_number not in drumsamples:
-        #         self._remove_duplicate_patterns(sample_number)
-        # self._remove_duplicate_drum_patterns(sample_list)
-
         data.extend(shared.build_inst_list(instruments))
-
         if not full:
             data.extend(shared.build_patt_header())
             for sample_number, sample_name in instruments:
@@ -387,17 +367,16 @@ class ModFile:
             if 'drums' in self.playseq_per_inst:
                 data.extend(shared.build_patt_list('', 'Drums',
                                                    self.playseq_per_inst['drums']))
+        return data
 
-        for text in data:
-            print(text.rstrip(), file=_out)
-
-    def print_drums(self, printseq, _out=sys.stdout):
+    def print_drums(self, printseq):
         """collect the drum sample events and print them together
         """
+        data = []
         for pattnum, pattern in enumerate(self.pattern_data['drums']):
             pattlen = pattern['len']
             empty_patt = pattlen * shared.empty_drums
-            print(shared.patt_start.format(pattnum + 1), file=_out)
+            data.append(shared.patt_start.format(pattnum + 1))
             for inst in printseq:
                 for key, events in pattern.items():
                     if key != inst:
@@ -408,39 +387,40 @@ class ModFile:
                         new = inst if i in events else shared.empty_drums
                         printable += new
                     if printable != empty_patt:
-                        print(f'{shared.line_start}{printable}', file=_out)
-                    ## print('', file=_out)
-            print('', file=_out)
+                        data.append(f'{shared.line_start}{printable}')
+            data.append('')
+        return data
 
-    def print_instrument(self, sample, _out=sys.stdout):
+    def print_instrument(self, sample):
         """print the events for an instrument as a piano roll
 
         sample is the number of the sample to print data for
         stream is a file-like object to write the output to
         """
+        data = []
         for pattnum, pattern in enumerate(self.pattern_data[sample]):
             pattlen = pattern.pop(0)
-            print(shared.patt_start.format(pattnum + 1), file=_out)  # display starting with 1
+            data.append(shared.patt_start.format(pattnum + 1))  # display starting with 1
             notes = collections.defaultdict(list)
             for timing, note in pattern:
                 notes[note].append(timing)
             for notestr in reversed(sorted(list(notes), key=shared.getnotenum)):
-                print(shared.line_start, end='', file=_out)
+                printable = [shared.line_start[:-1]]
                 events = notes[notestr]
-
-                printable = []
                 for tick in range(pattlen):
                     next_note = notestr if tick in events else shared.empty_note
                     printable.append(next_note)
-                print(' '.join(printable), file=_out)
-            print('', file=_out)
+                data.append(' '.join(printable))
+            data.append('')
+        return data
 
-    def print_drums_full(self, printseq, opts, _out=sys.stdout):
+    def print_drums_full(self, printseq, opts):
         """output the drums timeline to a separate file/stream
 
         printseq indicates the top-to-bottom sequence of instruments
         opts indicates how many events per line and whether to print "empty" lines
         """
+        data = []
         total_length = sum(self.lengths)
         interval = opts["max_events"]
         if opts["short_format"]:
@@ -454,107 +434,81 @@ class ModFile:
             for inst in printseq:
                 tracks = self.all_drum_tracks[inst]
                 line = sep.join(tracks[eventindex:eventindex + interval])
-                if shared.print_or_crop(line, empty, opts['crop_empty'], _out):
+                if result := shared.print_or_crop(line, empty, opts['crop_empty']):
+                    data.append(result)
                     not_printed = False
-                # test_empty_line = all(x == shared.empty_drums for x in
-                #                       tracks[eventindex:eventindex + interval])
-                # ## if opts["crop_empty"] and (line == empty or not line):
-                # if opts["crop_empty"] and (test_empty_line or not line):
-                #     pass
-                # else:
-                #     print(line, file=_out)
-                #     not_printed = False
             if not_printed:
-                print(shared.empty_drums, file=_out)
-            print('', file=_out)
+                data.append(shared.empty_drums)
+            data.append('')
+        return data
 
-    def print_instrument_full(self, sample, opts, _out=sys.stdout):
+    def print_instrument_full(self, sample, opts):
         """output an instrument timeline to a separate file/stream
 
         sample indicates the instrument to process
         opts indicates how many events per line and whether to print "empty" lines
         """
+        data = []
         total_length = sum(self.lengths)
         interval = opts["max_events"]
-
         if interval == -1:
             interval = total_length
         empty = ' '.join(interval * [shared.empty_note])
         for eventindex in range(0, total_length, interval):
-            # if eventindex + interval > total_length:
-            #     empty = ' '.join((total_length - eventindex) * [shared.empty_note])
             not_printed = True
             for note in reversed(sorted(self.all_notes[sample], key=shared.getnotenum)):
                 tracks = self.all_note_tracks[sample][note]
                 line = ' '.join(tracks[eventindex:eventindex + interval])
-                if shared.print_or_crop(line, empty, opts['crop_empty'], _out):
+                if result := shared.print_or_crop(line, empty, opts['crop_empty']):
+                    data.append(result)
                     not_printed = False
-                # test_empty_line = all(x == shared.empty_note for x in
-                #                       tracks[eventindex:eventindex + interval])
-                # if opts["crop_empty"] and (test_empty_line or not line):
-                #     pass
-                # else:
-                #     print(line, file=_out)
-                #     not_printed = False
             if not_printed:
-                print(shared.empty_note, file=_out)
-            print('', file=_out)
+                data.append(shared.empty_note)
+            data.append('')
+        return data
 
-    # def print_all_instruments_full(self, instlist, druminst, drumseq, opts, stream=sys.stdout):
-    def print_all_instruments_full(self, instlist, drumseq, opts, stream=sys.stdout):
+    def print_all_instruments_full(self, instlist, drumseq, opts):
         """output all instrument timelines to the "general" file
 
         instlist indicates the top-to-bottom sequence of instruments
         drumseq indicates the top-to-bottom sequence of drum instruments
         opts indicates how many events per line and whether to print "empty" lines
         """
-
+        data = []
         total_length = sum(self.lengths)
         interval = opts["max_events"]
-        #  inst_dict = {y:x for x, y in inst_list}
-        #  instlist = [(inst_dict[y], y) for x, y in instlist_old]
         empty_drum_event = shared.empty_drums
         drumsep = shared.eventsep(True, opts["short_format"])
-
         for eventindex in range(0, total_length, interval):
-
             sep = ' '
-            # empty = interval * [shared.empty_note]
             empty = ' '.join(interval * [shared.empty_note])
-            # if eventindex + interval > total_length:
-            #     empty = sep.join((total_length - eventindex) * [shared.empty_note])
             for sample, instname in instlist:
-
-                print(f'{instname}:', file=stream)
+                data.append(f'{instname}:')
                 not_printed = True
                 for note in reversed(sorted(self.all_notes[sample], key=shared.getnotenum)):
                     tracks = self.all_note_tracks[sample][note]
                     line = sep.join(tracks[eventindex:eventindex + interval])
-                    if shared.print_or_crop(line, empty, opts['crop_empty'], stream):
+                    if result := shared.print_or_crop(line, empty, opts['crop_empty']):
+                        data.append(result)
                         not_printed = False
                 if not_printed:
-                    print('  ', shared.empty_note, file=stream)
-                print('', file=stream)
-
+                    data.append(f'   {shared.empty_note}')
+                data.append('')
             empty = drumsep.join((interval * shared.empty_drums))
             if eventindex + interval > total_length:
                 empty = drumsep.join((total_length - eventindex) * shared.empty_drums)
-            print('drums:', file=stream)
+            data.append('drums:')
             not_printed = True
-            # als ik dit vervang door het daaropvolgende heb ik geen druminst in de aanroep nodig
-            # maar doet het hetzelfde (geeft het dezelfde volgorde) ?
-            # for _, instlett in sorted(druminst, key=lambda x: drumseq.index(x[1])):
-            #     tracks = self.all_drum_tracks[instlett]
-            #     line = sep.join(tracks[eventindex:eventindex + interval])
             for inst in drumseq:
                 line = drumsep.join(self.all_drum_tracks[inst][eventindex:eventindex + interval])
-                if shared.print_or_crop(line, empty, opts['crop_empty'], stream):
+                if result := shared.print_or_crop(line, empty, opts['crop_empty']):
+                    data.append(result)
                     not_printed = False
             if not_printed:
-                print('  ', empty_drum_event, file=stream)
-            print('', file=stream)
-
-        print('', file=stream)
+                data.append(f'   {empty_drum_event}')
+            data.append('')
+        # data.append('')
+        return data
 
 
 def get_sample(data):

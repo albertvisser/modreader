@@ -134,20 +134,6 @@ def add_letter_if_drumsample(sampseq, sample, drums):
     return sample_number, sample_name, is_druminst
 
 
-# def analyze_pitch_rpp(pitch, is_drumtrack):
-#     """try to get a printable version of pitch
-#     """
-#     if is_drumtrack:
-#         notestr = shared.get_inst_name(key + shared.note2drums)
-#         if notestr == '?':
-#             name = shared.gm_drums[key + shared.note2drums][1]
-#             unlettered.add(f'no letter yet for `{name}`')
-#         else:
-#             key = shared.standard_printseq.index(notestr)
-#     else:
-#         notestr = shared.get_note_name(key)     # (was - 12)
-
-
 def analyze_pitch(pitch, is_drumtrack):
     """try to get a printable version of pitch
     """
@@ -192,13 +178,9 @@ def get_inst_name(inp):
         return ' '
 
 
-def print_or_crop(line, empty, crop, _out):
+def print_or_crop(line, empty, crop):
     """print a line; if requested empty lines are reduced to a short version
     """
-    printed = False
     if crop and (line == empty or not line):
-        pass
-    else:
-        print('  ', line, file=_out)
-        printed = True
-    return printed
+        return ''
+    return f'   {line}'

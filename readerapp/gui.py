@@ -6,4 +6,4 @@ if toolkit == 'qt':
 elif toolkit == 'tk':
     from .tkgui import ReaderGui
 else:
-    raise ValueError('Unsupported GUI toolkit')
+    raise ValueError('Unsupported GUI toolkit ({toolkit}), valid choices are qt and tk')

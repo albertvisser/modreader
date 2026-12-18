@@ -1,6 +1,5 @@
 """ModReaderGui - data processing for Reaper project file
 """
-import sys
 import collections
 import pprint
 from readerapp import shared
@@ -243,16 +242,27 @@ class RppFile:
         this is assuming I only have projects that use MIDI data
         where drums are in a separate track instead of one drum per track
         """
+        result = []
         self.prepare_print_instruments()
         # options = (mainapp.max_events.value(), mainapp.check_nonempty.isChecked())
-        with open(mainapp.get_general_filename(), 'w') as _out:
-            self.print_general_data(options['continuous'], _out)
+        lines = self.print_general_data(options['continuous'])
+        if options['to_screen']:
+            result.append(('General', lines))
+        else:
+            with open(mainapp.get_general_filename(), 'w') as _out:
+                for line in lines:
+                    print(line.rstrip(), file=_out)
         if options['single_file']:
             inst_list = mainapp.list_items(mainapp.list_samples)
             inst_list += [x.rsplit(' ', 1)[0] for x in mainapp.list_items(mainapp.mark_samples)]
-            with open(mainapp.get_general_filename(), 'a') as _out:
-                self.print_all_instruments_full(inst_list, options, _out)
-            return []
+            lines = self.print_all_instruments_full(inst_list, options)
+            if options['to_screen']:
+                result[0][1].extend(lines)
+            else:
+                with open(mainapp.get_general_filename(), 'a') as _out:
+                    for line in lines:
+                        print(line.rstrip(), file=_out)
+            return result, []
         all_unlettered = []
         # kijken of er dubbele namen zijn
         test, dubbel = set(), set()
@@ -265,15 +275,20 @@ class RppFile:
             name = data
             if name in dubbel:
                 name += '-' + str(trackno)
-            with open(mainapp.get_instrument_filename(name), 'w') as _out:
-                if options['continuous']:
-                    self.print_instrument_full(trackno, options, _out)
-                    unlettered = []
-                else:
-                    unlettered = self.print_instrument(trackno, _out)
+            if options['continuous']:
+                lines = self.print_instrument_full(trackno, options)
+                unlettered = []
+            else:
+                lines, unlettered = self.print_instrument(trackno)
+            if options['to_screen']:
+                result.append((name, lines))
+            else:
+                with open(mainapp.get_instrument_filename(name), 'w') as _out:
+                    for line in lines:
+                        print(line.rstrip(), file=_out)
             for line in unlettered:
                 all_unlettered.append(f'track {trackno}: {line}')
-        return all_unlettered
+        return result, all_unlettered
 
     def prepare_print_instruments(self):
         """build complete timeline for (drum and regular) instrument events
@@ -325,8 +340,7 @@ class RppFile:
         self.total_length = 0
         for trackno in self.instruments:
             pattno, pattstart, pattlen = self.old_pattern_list[trackno][-1]
-            if pattstart + pattlen > self.total_length:
-                self.total_length = pattstart + pattlen
+            self.total_length = max(self.total_length, pattstart + pattlen)
             # determine highest event on track
             for events in self.old_patterns[trackno][-1][2].values():
                 last_event = events[-1]
@@ -337,7 +351,7 @@ class RppFile:
         if test * shared.tick_factor != self.total_length:
             self.total_length = (test + 1) * shared.tick_factor
 
-    def print_general_data(self, full=False, stream=sys.stdout):
+    def print_general_data(self, full=False):
         """create the "overview" file (sample and pattern lists)
         """
         data = shared.build_header("project", self.filename)
@@ -348,10 +362,9 @@ class RppFile:
                 patt_list = [y for x, y in value]
                 data.extend(shared.build_patt_list(item, self.instruments[item],
                                                    patt_list))
-        for line in data:
-            print(line.rstrip(), file=stream)
+        return data
 
-    def print_instrument(self, trackno, stream=sys.stdout):
+    def print_instrument(self, trackno):
         """print the events for an instrument as a piano roll
 
         trackno is the number of the track / sample to print data for
@@ -387,16 +400,15 @@ class RppFile:
                     printlines = reversed(printlines)
                 data.extend([shared.line_start + y for x, y in printlines])
                 data.append('')
-        for line in data:
-            print(line, file=stream)
-        return unlettered
+        return data, unlettered
 
-    def print_instrument_full(self, trackno, opts, stream=sys.stdout):
+    def print_instrument_full(self, trackno, opts):
         """output an instrument timeline to a separate file/stream
 
         trackno indicates the instrument to process
         opts indicates how many events per line and whether to print "empty" lines
         """
+        data = []
         interval = opts["max_events"]
         is_drumtrack = self.patterns[trackno][0][1]['drumtrack']
         empty_event = shared.empty[is_drumtrack]
@@ -421,18 +433,21 @@ class RppFile:
                     line = delim.join(list(note_data[eventindex:eventindex + interval]))
                 else:
                     line = delim.join(note_data[eventindex:eventindex + interval])
-                if shared.print_or_crop(line, empty, ["crop_empty"], stream):
+                if result := shared.print_or_crop(line, empty, ["crop_empty"]):
+                    data.append(result)
                     not_printed = False
             if not_printed:
-                print(shared.empty[is_drumtrack], file=stream)
-            print('', file=stream)
+                data.append(shared.empty[is_drumtrack])
+            data.append('')
+        return data
 
-    def print_all_instruments_full(self, instlist, opts, stream=sys.stdout):
+    def print_all_instruments_full(self, instlist, opts):
         """output all instrument timelines to the "general" file
 
         instlist indicates the top-to-bottom sequence of instruments
         opts indicates how many events per line and whether to print "empty" lines
         """
+        data = []
         interval = opts["max_events"]
         inst2sam = {y: x for x, y in self.instruments.items()}
         full_length = self.total_length
@@ -442,9 +457,9 @@ class RppFile:
                 is_drumtrack = self.patterns[trackno][0][1]['drumtrack']
                 empty_event = shared.empty[is_drumtrack]
                 if is_drumtrack:
-                    print('drums:', file=stream)
+                    data.append('drums:')
                 else:
-                    print(f'{instname}:', file=stream)
+                    data.append(f'{instname}:')
                 delim = shared.eventsep(is_drumtrack, opts["short_format"])
                 empty = delim.join(interval * [empty_event])
                 if eventindex + interval > full_length:
@@ -454,15 +469,18 @@ class RppFile:
                                  if x in self.all_note_tracks[trackno]]
                 else:
                     all_notes = list(reversed(sorted(self.all_notes[trackno])))
+                not_printed = True
                 for note in all_notes:
                     line = delim.join(self.all_note_tracks[trackno][note]
                                       [eventindex:eventindex + interval])
-                    if shared.print_or_crop(line, empty, ["crop_empty"], stream):
+                    if result := shared.print_or_crop(line, empty, ["crop_empty"]):
+                        data.append(result)
                         not_printed = False
                 if not_printed:
-                    print('  ', empty_event, file=stream)
-                print('', file=stream)
-            print('', file=stream)
+                    data.append(f'   {empty_event}')
+                data.append('')
+            data.append('')
+        return data
 
 
 def _panic_dump(patterns, pattern_list):
